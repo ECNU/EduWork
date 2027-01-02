@@ -15,7 +15,7 @@ const component=(await loadSource('updates.ts'))
  .replace(/import React, \{ useEffect, useSyncExternalStore \} from ['"]react['"];?/,'const {useEffect,useSyncExternalStore}=React;')
  .replace(/import \{ createPortal \} from ['"]react-dom['"];?/,'const {createPortal}=ReactDOM;')
 assert.doesNotMatch(component,/from ['"]react/)
-let policy='stable',state='up_to_date',downloaded=0,scheduled=false,shell='wails'
+let policy='stable',state='up_to_date',downloaded=0,scheduled=false
 let content=null,softwareEnabled=true,nativeUI=false,nativeUpdater=false,automaticDownload=false
 let nativeDetails={},canToggle=false,failPreviewSwitch=false
 const actions=[]
@@ -44,7 +44,7 @@ const server=createServer(async(request,response)=>{
   if(action==='test-complete')state='ready'
   if(action==='schedule-update')scheduled=true
   if(action==='install-update')state='applying'
-  response.setHeader('content-type','application/json');response.end(JSON.stringify({version:'0.3.5-dev.20260912.1',shell,phase:state,update:{nativeUI,nativeUpdater,...(canToggle?{canToggle:true,userEnabled:softwareEnabled}:{}),...(nativeUI||nativeUpdater?{automaticDownload,installOnQuit:automaticDownload&&state==='ready'}:{}),policies:['stable','development'],state,policy,enabled:softwareEnabled,latestVersion:'0.3.5',downloadedBytes:downloaded,totalBytes:1048576,installOnNextStart:scheduled,...nativeDetails},contentUpdate:content}));return
+  response.setHeader('content-type','application/json');response.end(JSON.stringify({version:'0.3.5-dev.20260912.1',shell:'electron',phase:state,update:{nativeUI,nativeUpdater,...(canToggle?{canToggle:true,userEnabled:softwareEnabled}:{}),...(nativeUI||nativeUpdater?{automaticDownload,installOnQuit:automaticDownload&&state==='ready'}:{}),policies:['stable','development'],state,policy,enabled:softwareEnabled,latestVersion:'0.3.5',downloadedBytes:downloaded,totalBytes:1048576,installOnNextStart:scheduled,...nativeDetails},contentUpdate:content}));return
  }
  response.setHeader('content-type','text/html');response.end(`<html><meta charset="utf-8"><body style="font:14px system-ui;margin:40px;max-width:600px"><div id="root"></div><script src="/react.js"></script><script src="/react-dom.js"></script><script type="module">
  import {createUpdateController,UpdatePanel,UpdateFooter} from '/component.js'
@@ -137,8 +137,12 @@ try {
  assert.deepEqual(updateActions().slice(beforeKeyboard),['use-stable-updates','check-updates','use-development-updates','check-updates'])
  await page.evaluate(()=>document.documentElement.style.setProperty('--dsw-alias-state-business-primary','#3575ef'))
  assert.equal(await page.getByRole('radio',{name:'开发预览版',exact:true}).evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(53, 117, 239)')
- const pill=page.locator('[data-eduwork-update-entry]');assert.equal(await pill.innerText(),'软件更新')
- await pill.click();await page.getByRole('dialog',{name:'更新',exact:true}).getByRole('button',{name:'下载更新',exact:true}).click();await page.keyboard.press('Escape');await page.getByLabel('更新下载进度').waitFor()
+ const pill=page.locator('[data-eduwork-update-entry]')
+ const openSoftware=async()=>{
+  assert.equal(await pill.count(),0)
+  await page.evaluate(()=>window.dispatchEvent(new Event('eduwork:open-updates')))
+ }
+ await openSoftware();await page.getByRole('dialog',{name:'更新',exact:true}).getByRole('button',{name:'下载更新',exact:true}).click();await page.keyboard.press('Escape');await page.getByLabel('更新下载进度').waitFor()
  await page.waitForFunction(()=>document.querySelector('[aria-label="更新下载进度"]')?.getAttribute('aria-valuenow')==='50')
  assert.equal(await page.getByLabel('更新下载进度').getAttribute('aria-valuenow'),'50')
  assert.equal(await page.getByRole('radio',{name:'开发预览版',exact:true}).isDisabled(),true)
@@ -153,13 +157,14 @@ try {
  assert.equal(await dialog.getByLabel('更新下载进度').getAttribute('aria-valuenow'),'50')
  await page.keyboard.press('Escape');await dialog.waitFor({state:'detached'})
  assert.equal(await page.getByLabel('更新下载进度').getAttribute('aria-valuenow'),'50')
- await fetch(url+'/api/test-complete');await page.waitForFunction(()=>document.querySelector('[data-eduwork-update-entry]')?.textContent==='重启更新')
+ await fetch(url+'/api/test-complete');await page.getByRole('button',{name:'立即重启更新'}).waitFor()
+ assert.equal(await pill.count(),0)
  assert.equal(await page.getByRole('radio',{name:'开发预览版',exact:true}).isDisabled(),true)
  await page.screenshot({path:join(evidence,'ready.png')})
  await page.getByRole('button',{name:'下次启动时安装',exact:true}).click()
  await page.getByText(/已校验，将在下次启动时安装/).waitFor();assert.equal(scheduled,true)
  assert.equal(await page.getByRole('button',{name:'下次启动时安装',exact:true}).count(),0)
- // Content-only updates use the same entry even when software updating is disabled.
+ // Content-only updates use the footer even when software updating is disabled.
  softwareEnabled=false;state='up_to_date';content={enabled:true,configuration:true,skills:true,policy:'development',state:'available',configurationRevision:1,skillsRevision:0,latestRevision:2,totalBytes:1024,downloadedBytes:0}
  await page.reload();await page.getByText('发现内容更新 r2 · 1 KB',{exact:true}).waitFor()
  await pill.click();await dialog.waitFor()
@@ -186,8 +191,8 @@ try {
  await page.getByRole('radio',{name:'公测稳定版',exact:true}).click()
  await page.waitForFunction(()=>document.querySelector('[role=radio][aria-checked=true]')?.textContent==='公测稳定版')
  // Native downloads stay inside the shared panel, with no second updater UI.
- await page.waitForFunction(()=>document.querySelector('[data-eduwork-update-entry]')?.textContent==='软件更新')
- await pill.click();await dialog.waitFor()
+ await page.getByText(/^发现新版本 /).waitFor()
+ await openSoftware();await dialog.waitFor()
  assert.equal(await dialog.getByText(/^发现新版本 /).count(),1)
  await dialog.getByRole('button',{name:'下载更新',exact:true}).click()
  await dialog.getByLabel('更新下载进度').waitFor()
@@ -203,7 +208,7 @@ try {
  await page.getByText(/将在退出应用时安装/).waitFor()
  assert.equal(await page.getByRole('button',{name:'下次启动时安装',exact:true}).count(),0)
  assert.equal(await automatic.isDisabled(),true)
- assert.equal(await pill.innerText(),'退出时更新')
+ assert.equal(await pill.count(),0)
  await page.screenshot({path:join(evidence,'mac-ready-on-quit.png')})
  // Unknown length and extraction must not claim that we are still connecting.
  state='downloading';nativeDetails={totalBytes:0,downloadStage:'downloading'};await page.reload()
@@ -217,7 +222,7 @@ try {
  await page.getByText('正在校验本机文件',{exact:true}).waitFor()
  await page.getByText('已检查 3 / 4 个 · 75%',{exact:true}).waitFor()
  assert.equal(await page.getByLabel('本机文件校验进度').getAttribute('aria-valuenow'),'75')
- assert.equal(await pill.innerText(),'校验 75%')
+ assert.equal(await pill.count(),0)
  state='error';nativeDetails={releaseNotesURL:'https://example.org/notes',error:'此更新需要前往发行页面查看说明。'};await page.reload()
  await page.getByRole('link',{name:'查看发行说明'}).waitFor()
  assert.equal(await page.getByRole('link',{name:'查看发行说明'}).getAttribute('href'),'https://example.org/notes')
@@ -242,13 +247,13 @@ try {
  await page.screenshot({path:join(evidence,'software-enabled.png')})
  nativeDetails={busy:true};await page.reload();await software.waitFor();assert.equal(await software.isDisabled(),true)
  nativeDetails={installOnQuit:true};await page.reload();await software.waitFor();assert.equal(await software.isDisabled(),true)
- shell='wails';state='ready';nativeDetails={canSchedule:false};await page.reload()
+ state='ready';nativeDetails={canSchedule:false};await page.reload()
  assert.equal(await page.getByRole('button',{name:'下次启动时安装',exact:true}).count(),0)
  assert.ok(actions.includes('disable-software-updates')&&actions.includes('enable-software-updates'))
  // Native Electron carrier: software reminders belong to the official
  // indicator/badge; the footer only carries configuration/Skills content.
  await page.close()
- shell='electron';softwareEnabled=true;state='available';nativeDetails={};canToggle=false;nativeUI=false;nativeUpdater=false;scheduled=false
+ softwareEnabled=true;state='available';nativeDetails={};canToggle=false;nativeUI=false;nativeUpdater=false;scheduled=false
  content={enabled:true,configuration:true,skills:true,policy:'stable',state:'available',configurationRevision:3,skillsRevision:4,latestRevision:6,totalBytes:2048,downloadedBytes:0}
  const desktop=await browser.newPage(),desktopErrors=[];desktop.on('pageerror',e=>desktopErrors.push(e.message))
  await desktop.addInitScript(()=>{window.dshDesktop={protocolVersion:1}})
@@ -352,6 +357,6 @@ try {
  assert.deepEqual(desktopErrors,[])
  await desktop.close()
  assert.deepEqual(errors,[])
- await writeFile(join(evidence,'update-browser.json'),JSON.stringify({passed:true,sourceLayout:'0.2.0 / d8691cb UpdateSettings',channelSwitch:true,keyboardSwitch:true,previewConfirmation:true,themes:['blue','red'],persisted:true,focusTrap:true,footerContrast:[light,themed,dark],downloadProgress:50,progressAfterReloadAndModalClose:true,scheduleNextStart:true,channelLockedDuringDownload:true,contentOnlyFooter:true,actions:updateActions(),errors},null,2))
+ await writeFile(join(evidence,'update-browser.json'),JSON.stringify({passed:true,shell:'electron',channelSwitch:true,keyboardSwitch:true,previewConfirmation:true,themes:['blue','red'],persisted:true,focusTrap:true,footerContrast:[light,themed,dark],downloadProgress:50,progressAfterReloadAndModalClose:true,scheduleNextStart:true,channelLockedDuringDownload:true,contentOnlyFooter:true,actions:updateActions(),errors},null,2))
  console.log('Shared update UI acceptance passed')
 } finally {await browser?.close();await new Promise(ok=>server.close(ok))}

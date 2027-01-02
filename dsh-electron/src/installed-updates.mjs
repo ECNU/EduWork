@@ -32,15 +32,7 @@ export function startInstalledUpdates({ app, resourcesPath, version, policy, onP
   const channelFor = value => value === 'development' ? previewChannel : 'stable'
   let downloaded, guard
   const onDownloaded = info => { downloaded = info }
-  // DSH starts idle, but only publishes idle after a successful check with no offer.
-  let idle = 'idle'
-  const coordinator = new Coordinator(state => {
-    if (state.phase === 'idle') idle = 'up_to_date'
-    if (state.phase === 'error' && state.failedOperation === 'install') onInstallFailure?.(state)
-    return state
-  }, async () => {
-    if (!enabled()) return false
-    // Verify the staged package before asking the user to quit or locking Host.
+  function verifyPackage() {
     if (platform === 'win32') {
       const path = (updater ?? coordinator.updater)?.installerPath
       let available = false
@@ -52,17 +44,24 @@ export function startInstalledUpdates({ app, resourcesPath, version, policy, onP
           : 'The downloaded installer could not be read. Please download the update again.'), { redownload: true })
       }
     }
-    if (image) {
-      try { guard = await guardAppImageInstall(image, appImageUpdater, downloaded, coordinator.state.version) }
-      catch (error) {
-        if (error instanceof Error && /重新下载/.test(error.message)) error.redownload = true
-        throw error
-      }
-    }
+    guard?.verify()
+  }
+  // DSH starts idle, but only publishes idle after a successful check with no offer.
+  let idle = 'idle'
+  const coordinator = new Coordinator(state => {
+    if (state.phase === 'idle') idle = 'up_to_date'
+    if (state.phase === 'error' && state.failedOperation === 'install') onInstallFailure?.(state)
+    return state
+  }, async () => {
+    if (!enabled()) return false
+    if (image) guard = await guardAppImageInstall(image, appImageUpdater, downloaded, coordinator.state.version)
+    else verifyPackage()
     const active = inspectTasks ? await inspectTasks() : false
     if (confirmInstall && !await confirmInstall()) return false
-    await stopBeforeInstall(active)
-    guard?.verify()
+    // Both the native prompt and acquiring the Host lock can take arbitrarily long.
+    verifyPackage()
+    await stopBeforeInstall(active, verifyPackage)
+    guard?.verify(false)
     return true
   }, updater, enabled, () => version, undefined, channelFor(policy), undefined, undefined, image ? appImageChannels : installedChannels(feedLayout))
   if (image) {

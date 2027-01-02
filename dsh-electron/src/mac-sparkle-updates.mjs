@@ -61,8 +61,9 @@ export function startMacSparkleUpdates({ appPath, version, enabled = false, feed
       }
       if (action === 'install-update') {
         if (failure) throw failure
+        addon.install()
         onInstall()
-        addon.install(); return status()
+        return status()
       }
       if (action === 'download-update') {
         if (failure) throw Error(`macOS 更新组件不可用：${failure.message}`)

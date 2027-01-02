@@ -39,7 +39,7 @@ export class DesktopExit {
   async prepareInstaller(stop, failed) {
     try { await stop() } catch (error) {
       // Pre-stop rejection (new tasks or unreachable task check) leaves the Host running.
-      if (error?.preparationFailure === 'tasks-changed' || error?.preparationFailure === 'tasks-unavailable') throw error
+      if (error?.redownload || error?.preparationFailure === 'tasks-changed' || error?.preparationFailure === 'tasks-unavailable') throw error
       this.failure = error
       this.failed(error)
       failed?.(error)

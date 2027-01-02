@@ -11,6 +11,7 @@ import { execFile } from 'node:child_process'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import { EncryptedVault, startNativeBridge } from './native-vault.mjs'
+import { WORKBENCH_IPC } from './native-desktop-bridge.mjs'
 import { DesktopDirectoryPicker } from './directory-picker.mjs'
 import { checkDesktopHomeOwner, prepareProductProfile } from './product-profile.mjs'
 import { DesktopLifecycle } from './lifecycle.mjs'
@@ -149,27 +150,32 @@ function notifyHostStopping(reason) {
   // This must precede the Host admission lock. The workbench RPC cannot
   // deliver the transition once new requests are refused.
   if (!mainWindow || mainWindow.isDestroyed()) return
-  try { mainWindow.webContents.send('eduwork:host-stopping', reason) } catch { /* Window already closing. */ }
+  try { mainWindow.webContents.send(WORKBENCH_IPC.hostStopping, reason) } catch { /* Window already closing. */ }
 }
 async function stopDesktopForExit(options) {
   const installing = options?.beforeInstall || desktopExit.installerOwnsQuit || sparkleInstalling
   notifyHostStopping(installing ? 'install' : desktopExit.relaunchRequested ? 'restart' : 'quit')
   try {
-    if (!options?.keepContentOpen) await directoryPicker.close()
+    if (!options?.beforeInstall && !options?.keepContentOpen) await directoryPicker.close()
     await stopDesktopServices(options)
   } catch (error) {
     if (!lifecycle.hostStop && !desktopExit.closing) notifyHostStopping(null)
     throw error
   }
 }
-export async function stopDesktopServices({ beforeInstall = false, requireGraceful = false, activeBeforeConfirmation = false, keepContentOpen = false } = {}) {
-  const stoppingContent = keepContentOpen ? undefined : contentUpdates?.close()
+export async function stopDesktopServices({ beforeInstall = false, requireGraceful = false, activeBeforeConfirmation = false, keepContentOpen = false, verifyPackage } = {}) {
   if (beforeInstall) {
-    await stoppingContent
-    if (requireGraceful) await lifecycle.prepareUpdateStop(activeBeforeConfirmation)
-    else await lifecycle.stopHosts()
+    const beforeStop = async () => {
+      verifyPackage?.()
+      if (keepContentOpen) return
+      await directoryPicker.close()
+      await contentUpdates?.close()
+    }
+    if (requireGraceful) await lifecycle.prepareUpdateStop(activeBeforeConfirmation, beforeStop)
+    else { await beforeStop(); await lifecycle.stopHosts() }
     return
   }
+  if (!keepContentOpen) contentUpdates?.close()
   let serviceFailure
   try { productUpdateObserver.dispose() } catch (error) { serviceFailure = error }
   try { await lifecycle.close() } catch (error) { serviceFailure ??= error }
@@ -602,12 +608,14 @@ async function prepareDesktop() {
     const kind = error?.preparationFailure
     if (!['tasks-unavailable', 'tasks-changed', 'stop-failed'].includes(kind)) return error
     const { messages } = getDesktopLocale()
+    // DSH 0.4 removed the distinct tasks-changed message.
+    const effectiveKind = kind === 'tasks-changed' && !messages.updateTasksChanged ? 'tasks-unavailable' : kind
     const copy = {
       'tasks-unavailable': messages.updateTasksUnavailable,
       'tasks-changed': messages.updateTasksChanged,
       'stop-failed': messages.updateStopFailed,
-    }[kind]
-    return new DesktopUpdatePreparationError(kind, copy, kind === 'stop-failed' ? redactDiagnostic(error.message) : undefined)
+    }[effectiveKind]
+    return new DesktopUpdatePreparationError(effectiveKind, copy, effectiveKind === 'stop-failed' ? redactDiagnostic(error.message) : undefined)
   }
   const software = await softwareUpdateControl({dataRoot:paths.updateDataRoot,version:settings.productVersion,manualDownload:manualLinux,appImage:!!image,
     policy:contentUpdates.policy,defaultEnabled:user.updates.provider!=='disabled',
@@ -637,8 +645,8 @@ async function prepareDesktop() {
             desktopHostLog(`[desktop:updates] ${redactDiagnostic(state.message ?? 'install failed')}\n`)
             desktopExit.installFailed(Error(desktopUpdateErrorSummary(state, messages)), reportUpdateStopFailure)
           },
-          stopBeforeInstall: active => desktopExit.prepareInstaller(
-            () => stopDesktopForExit({ beforeInstall: true, requireGraceful: true, activeBeforeConfirmation: active }),
+          stopBeforeInstall: (active, verifyPackage) => desktopExit.prepareInstaller(
+            () => stopDesktopForExit({ beforeInstall: true, requireGraceful: true, activeBeforeConfirmation: active, verifyPackage }),
             reportUpdateStopFailure,
           ).catch(error => { throw toPreparationError(error) }),
         }))
