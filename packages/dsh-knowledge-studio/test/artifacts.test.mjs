@@ -10,6 +10,82 @@ const evidence = [
   { evidenceId: 'e2', path: 'docs/design.md', heading: '交互', content: '测验保存作答状态。', locator: 'line', lineStart: 8, lineEnd: 10 },
 ]
 
+test('saved artifacts never fall back to a different main directory on 0.4', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'studio-saved-source-'))
+  const artifactPath = join(root, 'artifacts.json')
+  const owner = { id: 'project', title: 'Project', defaultEnvironmentId: 'env' }
+  const [a, b] = ['A', 'B'].map(path => ({ kind: 'dir', path: join(root, path) }))
+  let resources = [a, b]
+  const registry = { get: () => owner, environments: {
+    get: id => ({ id, resources }), mainDirectory: () => resources[0].path,
+  } }
+  const store = new ArtifactStore(artifactPath)
+  const legacy = await store.create(owner, 'report', { pathPrefix: 'notes.md' })
+  const saved = { status: 'completed', content: { title: 'A' },
+    citations: [{ path: 'notes.md', excerpt: 'from A', fresh: true }] }
+  await store.update(legacy.id, saved)
+  const calls = []
+  const engine = new ArtifactEngine({ workspaceRegistry: registry }, { artifactPath }, {
+    read: async (_, workspace) => { calls.push(workspace.path); return [] },
+    verify: async (_, workspace) => { calls.push(workspace.path); return true },
+  })
+  t.after(async () => { await engine.close(); await rm(root, { recursive: true, force: true }) })
+  const pinned = await engine.start(owner, 'report', {}, 'session')
+  await engine.wait(pinned.id)
+  assert.deepEqual(calls.splice(0), [a.path])
+  const original = await readFile(artifactPath)
+  for (const dirs of [[b, a], [b]]) {
+    resources = dirs
+    const view = await engine.read(legacy.id)
+    assert.deepEqual(view.content, saved.content)
+    assert.deepEqual(view.citations, [{ ...saved.citations[0], fresh: false }])
+    assert.equal(view.sourceRoot, undefined)
+    assert.match(view.sourceWarning, /资料目录/)
+    await assert.rejects(engine.manage(legacy.id, 'retry'), /资料目录/)
+    const prompt = await engine.askPrompt(legacy.id)
+    assert.match(prompt, /"title":"A"/)
+    assert.match(prompt, /from A/)
+    assert.doesNotMatch(prompt, /当前工作区|knowledge_studio_create_artifact/)
+  }
+  await assert.rejects(engine.manage(pinned.id, 'retry'), /资料目录/)
+  assert.deepEqual(calls, [])
+  assert.deepEqual(await readFile(artifactPath), original)
+  assert.match((await engine.manage(legacy.id, 'rename', 'Renamed')).sourceWarning, /资料目录/)
+  resources = [b, a]
+  const retry = await engine.manage(pinned.id, 'retry')
+  await engine.wait(retry.id)
+  assert.deepEqual(calls, [a.path])
+})
+
+test('questions about unbound learning materials use only the selected item and its saved excerpts', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'studio-saved-question-'))
+  const artifactPath = join(root, 'artifacts.json')
+  const owner = { id: 'project', title: 'Project', defaultEnvironmentId: 'env' }
+  const store = new ArtifactStore(artifactPath)
+  const item = { id: 'selected', evidenceIds: ['e1'] }
+  const ids = []
+  for (const [kind, content] of [
+    ['quiz', { questions: [{ ...item, question: 'test question', options: ['yes', 'no'], explanation: 'because' }] }],
+    ['flashcards', { cards: [{ ...item, front: 'front', back: 'back' }] }],
+    ['mindmap', { nodes: [{ ...item, label: 'topic', body: 'details', parentId: '' }] }],
+  ]) {
+    const { id } = await store.create(owner, kind, {})
+    await store.update(id, { status: 'completed', content, citations: evidence, interaction: { answers: { selected: 1 } } })
+    ids.push(id)
+  }
+  const engine = new ArtifactEngine({ workspaceRegistry: { get: () => owner } }, { artifactPath })
+  t.after(async () => { await engine.close(); await rm(root, { recursive: true, force: true }) })
+  for (const id of ids) {
+    const prompt = await engine.askPrompt(id, 'selected')
+    assert.match(prompt, /只根据.*已保存/)
+    assert.ok(prompt.includes(evidence[0].content))
+    assert.ok(!prompt.includes(evidence[1].content))
+    assert.doesNotMatch(prompt, /当前工作区|可核验来源/)
+    await assert.rejects(engine.askPrompt(id, 'invalid'), /Unknown artifact item|找不到所选导图节点/)
+  }
+  assert.match(await engine.askPrompt(ids[0], 'selected'), /我的选择：B/)
+})
+
 test('an empty explicit source scope explains how to repair the same artifact before model generation',async()=>{
   const root=await mkdtemp(join(tmpdir(),'studio-empty-scope-'))
   let calls=0

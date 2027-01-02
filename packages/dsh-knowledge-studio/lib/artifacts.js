@@ -299,6 +299,25 @@ function snapshotView(artifact) {
   return { ...artifact, citations: artifact.citations.map(citation => ({ ...citation, fresh: false })) }
 }
 
+const sourceWarning = '无法确认原资料目录，当前显示已保存的内容。如需重新生成，请返回 Studio 确认资料目录后重新创建。原记录会保留。'
+
+function snapshotPrompt(subject, citations) {
+  const excerpts = (citations ?? []).map(citation => {
+    const location = citation.locator === 'page' ? `P${citation.pageStart}` : citation.lineStart && `L${citation.lineStart}`
+    return `${citation.path}${location ? `（${location}）` : ''} ${citation.excerpt || citation.content || ''}`
+  }).join('\n').slice(0, 4000)
+  return `原资料目录无法确认。请只根据以下已保存的内容回答，依据不足时请说明。路径只作历史标注，请勿读取文件、检索其他资料或重新生成成果。\n\n${subject}\n\n历史摘录（未核对）\n${excerpts || '未保存摘录。'}`
+}
+
+// The only remaining directory may be a replacement for the original one.
+// Never use the default for saved artifacts without a 0.4 directory binding.
+function savedWorkspace(registry, artifact) {
+  const owner = registry.get(artifact.workspaceId)
+  const source = artifact.parameters?.sourceDirectory
+  if (owner?.defaultEnvironmentId && !source) return undefined
+  return studioWorkspace(registry, owner, source)
+}
+
 export class ArtifactEngine {
   #ctx
   #readSources
@@ -336,10 +355,10 @@ export class ArtifactEngine {
   async read(artifactId, {attempt = false} = {}) {
     const stored = await this.#store.read(artifactId)
     const artifact = attempt ? stored : presentArtifact(stored)
-    const registry = this.#ctx.workspaceRegistry
-    const workspace = studioWorkspace(registry, registry.get(artifact.workspaceId), artifact.parameters?.sourceDirectory)
+    const workspace = savedWorkspace(this.#ctx.workspaceRegistry, artifact)
+    if (!workspace) return { ...snapshotView(artifact), sourceWarning }
     if (!artifact.citations?.length) return artifact
-    if (!workspace || artifact.sourceMode === 'index') return snapshotView(artifact)
+    if (artifact.sourceMode === 'index') return snapshotView(artifact)
     const citations = []
     // File evidence is verified per document revision, not per page. Never cache across reads.
     const revisions = new Map()
@@ -351,8 +370,9 @@ export class ArtifactEngine {
     return { ...artifact, citations, ...(workspace.sourceDirectory ? { sourceRoot: workspace.path } : {}) }
   }
   #afterEdit(artifact) {
+    if (!savedWorkspace(this.#ctx.workspaceRegistry, artifact)) return { ...snapshotView(artifact), sourceWarning }
     if (!artifact.citations?.length) return artifact
-    if (artifact.sourceMode === 'index' || !this.#ctx.workspaceRegistry.get(artifact.workspaceId)) return snapshotView(artifact)
+    if (artifact.sourceMode === 'index') return snapshotView(artifact)
     // An edit does not read the files. The view keeps the most recent check for the same citation.
     return { ...artifact, citations: artifact.citations.map(({ fresh, ...citation }) => citation) }
   }
@@ -362,7 +382,7 @@ export class ArtifactEngine {
   async manage(artifactId, action, value, sessionId) {
     const artifact = await this.#store.read(artifactId)
     assertOwner(this.#ctx.workspaceRegistry, sessionId, artifact.workspaceId)
-    if(action==='retry-export')return this.#retryOfficeExport(artifactId)
+    if (action === 'retry-export') return this.#afterEdit(await this.#retryOfficeExport(artifactId))
     if (action === 'cancel') { this.#tasks.get(artifactId)?.controller.abort(new Error('用户取消生成')); return this.wait(artifactId) }
     if (action === 'rename') {
       const title=String(value||'').trim().slice(0,150); if(!title)throw new Error('名称不能为空')
@@ -375,8 +395,8 @@ export class ArtifactEngine {
     }
     if (action === 'retry') {
       if(this.#tasks.has(artifactId))throw new Error('成果仍在生成')
-      const workspace=this.#ctx.workspaceRegistry.get(artifact.workspaceId)
-      if(!workspace)throw new Error('原工作区不可用')
+      const workspace = savedWorkspace(this.#ctx.workspaceRegistry, artifact)
+      if (!workspace) throw new Error(sourceWarning)
       return this.start(workspace,artifact.kind,artifact.parameters,sessionId || artifact.sessionId)
     }
     throw new Error('未知成果操作')
@@ -577,20 +597,28 @@ export class ArtifactEngine {
       if(!node)throw new Error('找不到所选导图节点')
       const path=[node.label];let parent=node.parentId
       while(parent){const item=byId.get(parent);path.unshift(item.label);parent=item.parentId}
-      const sources=artifact.citations.filter(citation=>node.evidenceIds?.includes(citation.evidenceId)).map(citation=>`${citation.path}（${citation.locator==='page'?'P'+citation.pageStart:'L'+citation.lineStart}）：${citation.excerpt||citation.content||''}`).join('\n')
-      return `请结合当前工作区，讨论思维导图「${artifact.title}」中的节点「${node.label}」。\n主题路径：${path.join(' → ')}\n节点说明：${node.body||'暂无'}${node.children.length?'\n子主题：'+node.children.map(child=>child.label).join('、'):''}\n可核验来源：\n${sources||'该节点未保存可用来源'}`
+      const citations = (artifact.citations ?? []).filter(citation => node.evidenceIds?.includes(citation.evidenceId))
+      const subject = `讨论思维导图「${artifact.title}」中的节点「${node.label}」。\n主题路径：${path.join(' → ')}\n节点说明：${node.body||'暂无'}${node.children.length?'\n子主题：'+node.children.map(child=>child.label).join('、'):''}`
+      if (artifact.sourceWarning) return snapshotPrompt(subject, citations)
+      const sources=citations.map(citation=>`${citation.path}（${citation.locator==='page'?'P'+citation.pageStart:'L'+citation.lineStart}）：${citation.excerpt||citation.content||''}`).join('\n')
+      return `请结合当前工作区，${subject}\n可核验来源：\n${sources||'该节点未保存可用来源'}`
     }
-    if (!['quiz','flashcards'].includes(artifact.kind)) return `请基于当前工作区，继续讨论或按我的要求修改 Studio 成果 ${artifact.id}（${artifact.title}），条目 ${itemId || '全部'}。内容：${JSON.stringify(artifact.content).slice(0,20000)}。保留来源依据；需要新版本时调用 knowledge_studio_create_artifact。`
+    if (!['quiz','flashcards'].includes(artifact.kind)) {
+      const subject = `Studio 成果 ${artifact.id}（${artifact.title}），条目 ${itemId || '全部'}。内容：${JSON.stringify(artifact.content ?? null).slice(0,20000)}`
+      if (artifact.sourceWarning) return snapshotPrompt(`请继续讨论${subject}`, artifact.citations)
+      return `请基于当前工作区，继续讨论或按我的要求修改 ${subject}。保留来源依据；需要新版本时调用 knowledge_studio_create_artifact。`
+    }
     const items = artifact.kind === 'quiz' ? artifact.content?.questions : artifact.content?.cards
     const item = items?.find(value => value.id === itemId)
     if (!item) throw new Error(`Unknown artifact item: ${itemId}`)
-    const citations = artifact.citations.filter(citation => item.evidenceIds.includes(citation.evidenceId))
+    const citations = (artifact.citations ?? []).filter(citation => item.evidenceIds?.includes(citation.evidenceId))
     const subject = artifact.kind === 'quiz'
       ? `题目：${item.question}\n选项：${item.options.map((value, index) => `${String.fromCharCode(65 + index)}. ${value}`).join('\n')}\n已有解释：${item.explanation}`
       : `卡片正面：${item.front}\n卡片背面：${item.back}`
     const sources = citations.map(citation => `${citation.path}（${citation.locator === 'page' ? `第 ${citation.pageStart} 页` : `第 ${citation.lineStart}-${citation.lineEnd} 行`}）`).join('；')
     const choice = artifact.interaction?.answers?.[itemId]
     const identity = `成果：${artifact.id}；条目：${itemId}；我的选择：${choice == null ? '尚未选择' : String.fromCharCode(65 + choice)}`
+    if (artifact.sourceWarning) return snapshotPrompt(`${identity}\n\n请进一步解释下面这项学习内容，并指出容易误解之处。\n\n${subject}`, citations)
     return `${identity}\n\n请结合当前工作区，进一步解释下面这项学习内容，并指出容易误解之处。\n\n${subject}\n\n可核验来源：${sources}`
   }
 

@@ -160,6 +160,29 @@ function renderPaperValidate(_args: unknown, value: unknown): ContentBlock[] {
   }]
 }
 
+// The session header identifies the original project. Resolve the current
+// checkout once per call, before any asynchronous probe or file lookup.
+interface WorkspaceExecution {
+  readonly agent?: { readonly session: { readonly header: { readonly cwd?: string | undefined } } } | undefined
+  readonly host?: unknown
+}
+
+function workspaceCwd(ctx: Context, exec: WorkspaceExecution): string | undefined {
+  const session = exec.agent?.session
+  // Older DSH builds do not declare the optional workingDirectory service.
+  type Directories = { get(session: unknown): string, host?(session: unknown): unknown }
+  const directories = (ctx as unknown as { get(name: string): Directories | undefined }).get('workingDirectory')
+  if (exec.host || (session && directories?.host?.(session))) {
+    throw new VeryMathError('VeryMath file tools require a local workspace', 'VERYMATH_IO')
+  }
+  if (!session || !directories) return session?.header.cwd
+  const cwd = directories.get(session)
+  if (typeof cwd !== 'string' || !isAbsolute(cwd)) {
+    throw new VeryMathError('VeryMath working directory is unavailable', 'VERYMATH_IO')
+  }
+  return cwd
+}
+
 /**
  * Resolve a model-supplied path against the calling workspace when relative.
  * @param path - model-supplied path, possibly workspace-relative.
@@ -299,7 +322,7 @@ export const apply = (ctx: Context, config: Config = {}): void => {
     },
     async execute(args, exec) {
       try {
-        const path = toWorkspacePath(args.glossaryPath ?? glossaryHome, exec.agent?.session.header.cwd)
+        const path = toWorkspacePath(args.glossaryPath ?? glossaryHome, workspaceCwd(ctx, exec))
         const library = await ctx.verymath.loadGlossary(path, exec.signal)
         const { hits, total } = await ctx.verymath.queryGlossaryFile(path, args.query, {
           ...(args.field !== undefined ? { field: args.field } : {}),
@@ -350,7 +373,7 @@ export const apply = (ctx: Context, config: Config = {}): void => {
     },
     async execute(args, exec) {
       const scriptArgs = args.args ?? []
-      const rawCwd = exec.agent?.session.header.cwd
+      const rawCwd = workspaceCwd(ctx, exec)
       const processCwd = rawCwd !== undefined && ctx.fs !== undefined
         ? ctx.fs.processPath(await ctx.fs.resolve(rawCwd, { signal: exec.signal }))
         : rawCwd
@@ -447,7 +470,7 @@ export const apply = (ctx: Context, config: Config = {}): void => {
       },
     },
     async execute(args, exec) {
-      const path = toWorkspacePath(args.glossaryPath ?? glossaryHome, exec.agent?.session.header.cwd)
+      const path = toWorkspacePath(args.glossaryPath ?? glossaryHome, workspaceCwd(ctx, exec))
       const fs = ctx.fs
       if (fs === undefined) {
         throw new VeryMathError('verymath_glossary_upsert requires the fs service', 'VERYMATH_IO')
@@ -664,6 +687,7 @@ export const apply = (ctx: Context, config: Config = {}): void => {
       },
     },
     async execute(args, exec) {
+      const cwd = workspaceCwd(ctx, exec)
       const python = await ctx.verymath.resolvePython()
       if (python === undefined) {
         throw new VeryMathError('verymath_osqp_solve requires Python 3; run verymath_python_check for install hints', 'VERYMATH_PYTHON_UNAVAILABLE')
@@ -672,7 +696,7 @@ export const apply = (ctx: Context, config: Config = {}): void => {
       if (fs === undefined) {
         throw new VeryMathError('verymath_osqp_solve requires the fs service', 'VERYMATH_IO')
       }
-      const problemPath = toWorkspacePath(args.problem, exec.agent?.session.header.cwd)
+      const problemPath = toWorkspacePath(args.problem, cwd)
       const problemTarget = await fs.resolve(problemPath, { signal: exec.signal })
       const problemProcessPath = fs.processPath(problemTarget)
       const scriptPath = unpackedOfficialResource('AI4Math-Optimization', 'skills/osqp-solver/scripts/solve_qp.py')
@@ -680,7 +704,7 @@ export const apply = (ctx: Context, config: Config = {}): void => {
       let outputPath: string | undefined
       let outputTarget: Awaited<ReturnType<typeof fs.resolve>> | undefined
       if (args.output !== undefined) {
-        outputPath = toWorkspacePath(args.output, exec.agent?.session.header.cwd)
+        outputPath = toWorkspacePath(args.output, cwd)
         outputTarget = await fs.resolve(outputPath, { signal: exec.signal })
         const outputProcessPath = fs.processPath(outputTarget)
         const samePath = process.platform === 'win32'
@@ -761,6 +785,7 @@ export const apply = (ctx: Context, config: Config = {}): void => {
       },
     },
     async execute(args, exec) {
+      const cwd = workspaceCwd(ctx, exec)
       const python = await ctx.verymath.resolvePython()
       if (python === undefined) {
         throw new VeryMathError('verymath_lean_detect_sorry requires Python 3; run verymath_python_check for install hints', 'VERYMATH_PYTHON_UNAVAILABLE')
@@ -769,7 +794,7 @@ export const apply = (ctx: Context, config: Config = {}): void => {
       if (fs === undefined) {
         throw new VeryMathError('verymath_lean_detect_sorry requires the fs service', 'VERYMATH_IO')
       }
-      const absolute = toWorkspacePath(args.path, exec.agent?.session.header.cwd)
+      const absolute = toWorkspacePath(args.path, cwd)
       const scriptPath = unpackedOfficialResource('AI4Math-Lean-Agents', 'skills/lean-runtime/scripts/ai4m_lean.py')
       const result = await ctx.verymath.runPythonCommand(
         python,
@@ -992,7 +1017,7 @@ export const apply = (ctx: Context, config: Config = {}): void => {
       },
     },
     async execute(args, exec) {
-      const workspacePath = toWorkspacePath(args.workspace, exec.agent?.session.header.cwd)
+      const workspacePath = toWorkspacePath(args.workspace, workspaceCwd(ctx, exec))
       const resolvedWorkspace = ctx.fs !== undefined
         ? ctx.fs.processPath(await ctx.fs.resolve(workspacePath, { signal: exec.signal }))
         : workspacePath
@@ -1050,6 +1075,7 @@ export const apply = (ctx: Context, config: Config = {}): void => {
       },
     },
     async execute(args, exec) {
+      const cwd = workspaceCwd(ctx, exec)
       const python = await ctx.verymath.resolvePython()
       if (python === undefined) {
         throw new VeryMathError('verymath_ocr_scan requires Python 3; run verymath_python_check for install hints', 'VERYMATH_PYTHON_UNAVAILABLE')
@@ -1058,7 +1084,7 @@ export const apply = (ctx: Context, config: Config = {}): void => {
       if (fs === undefined) {
         throw new VeryMathError('verymath_ocr_scan requires the fs service', 'VERYMATH_IO')
       }
-      const absolute = toWorkspacePath(args.path, exec.agent?.session.header.cwd)
+      const absolute = toWorkspacePath(args.path, cwd)
       // The scan script reads host paths: map the workspace path into the fs execution world.
       const processPath = fs.processPath(await fs.resolve(absolute, { signal: exec.signal }))
       const scriptPath = unpackedOfficialResource('AI4Math-Paper-Reading', 'skills/after-ocr/scripts/scan_markdown_ocr.py')
@@ -1112,7 +1138,7 @@ export const apply = (ctx: Context, config: Config = {}): void => {
       render: renderPaperValidate,
     },
     async execute(args, exec) {
-      const absolute = toWorkspacePath(args.path, exec.agent?.session.header.cwd)
+      const absolute = toWorkspacePath(args.path, workspaceCwd(ctx, exec))
       const fs = ctx.fs
       if (fs === undefined) {
         throw new VeryMathError('verymath_paper_validate requires the fs service', 'VERYMATH_IO')
@@ -1236,7 +1262,7 @@ export const apply = (ctx: Context, config: Config = {}): void => {
       if (fs === undefined) {
         throw new VeryMathError('verymath_paper_graph requires the fs service', 'VERYMATH_IO')
       }
-      const cwd = exec.agent?.session.header.cwd
+      const cwd = workspaceCwd(ctx, exec)
       const parsedDocuments: unknown[] = await Promise.all(paths.map(async (path) => {
         const absolute = toWorkspacePath(path, cwd)
         const raw = await fs.readText(await fs.resolve(absolute, { signal: exec.signal }), exec.signal)
