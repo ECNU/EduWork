@@ -29,13 +29,17 @@ test('one check exposes both statuses, and software download also starts compati
     async check(){state='available'},async download(){state='downloading';await new Promise(resolve=>{resolveDownload=resolve});state='ready'},
     async selectPolicy(value){policy=value},async close(){resolveDownload?.()}}
   const software={async action(action){actions.push(action);return {shell:'electron',phase:'available',message:'',update:{state:'available',enabled:true,policy:action==='use-development-updates'?'development':policy}}},async close(){actions.push('close')}}
-  const coordinator=updateCoordinator({software,content,version:'0.3.6',onRestart:()=>restarts++})
+  let releaseRestart
+  const coordinator=updateCoordinator({software,content,version:'0.3.6',onRestart:()=>{restarts++;return new Promise(resolve=>{releaseRestart=resolve})}})
   assert.equal((await coordinator.action('check-updates')).contentUpdate.state,'available')
   assert.equal((await coordinator.action('download-update')).contentUpdate.state,'downloading')
   resolveDownload();await new Promise(resolve=>setImmediate(resolve))
   await coordinator.action('restart-content-update');await coordinator.action('restart-content-update')
+  assert.equal((await coordinator.action('status')).contentUpdate.restarting,true)
   await new Promise(resolve=>setImmediate(resolve));assert.equal(restarts,1)
-  await coordinator.close();assert.deepEqual(actions,['check-updates','status','download-update','status','status','close'])
+  releaseRestart();await new Promise(resolve=>setImmediate(resolve))
+  assert.equal((await coordinator.action('status')).contentUpdate.restarting,undefined)
+  await coordinator.close();assert.deepEqual(actions,['check-updates','status','download-update','status','status','status','status','close'])
 })
 
 test('content-only installations persist policy, pending content blocks a partial channel change',async()=>{

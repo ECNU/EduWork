@@ -8,6 +8,25 @@ import { startInstalledUpdates } from '../src/installed-updates.mjs'
 import { softwareUpdateControl } from '../src/software-update-control.mjs'
 import { migrateUpdateChannel } from '../src/update-channel-migration.mjs'
 
+test('asynchronous installer errors reach native recovery after the Host is gone', async t => {
+  const resourcesPath = await mkdtemp(join(tmpdir(), 'eduwork-installed-failure-'))
+  t.after(() => rm(resourcesPath, { recursive: true, force: true }))
+  await writeFile(join(resourcesPath, 'app-update.yml'), 'provider: github\n')
+  let publish
+  const errors = []
+  class Coordinator {
+    constructor(send) { publish = send }
+    dispose() {}
+  }
+  const backend = startInstalledUpdates({ app: { isPackaged: true }, resourcesPath, version: '1.0.0',
+    policy: 'stable', Coordinator, stopBeforeInstall: assert.fail, onInstallFailure: state => errors.push(state) })
+  t.after(() => backend.close())
+  publish({ phase: 'error', failedOperation: 'download' })
+  const failure = { phase: 'error', failedOperation: 'install', message: 'failed to start' }
+  publish(failure)
+  assert.deepEqual(errors, [failure])
+})
+
 test('installed preview uses the public DSH channel on switch and after restart', async t => {
   const resourcesPath = await mkdtemp(join(tmpdir(), 'eduwork-installed-channel-'))
   t.after(() => rm(resourcesPath, { recursive: true, force: true }))

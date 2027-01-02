@@ -115,6 +115,16 @@ function createUpstreamProductApi(): DshDesktopProductApi {`)
     }
     replace('this.setState({ phase: percent >= 100 ? \'verifying\' : \'downloading\', ...this.target(), percent })', 'this.setState({ phase: percent >= 100 ? \'verifying\' : \'downloading\', ...this.target(), percent, downloadedBytes: progress.transferred, totalBytes: progress.total })')
     replace('    this.disposed = true\n    this.updater.off(\'download-progress\', this.onProgress)', '    this.disposed = true\n    this.cancellation?.cancel()\n    this.updater.off(\'download-progress\', this.onProgress)')
+    // Allow product preflight (Windows NSIS or Linux AppImage) to return a
+    // vanished or corrupt package to available so the user can re-download.
+    const installCatch = "        if (this.current.phase === 'error' && this.current.failedOperation === 'install') return this.current"
+    replace(installCatch, `        if (error instanceof Error && 'redownload' in error && error.redownload === true) {
+          const helper = (this.updater as { downloadedUpdateHelper?: { _file?: unknown; _packageFile?: unknown; versionInfo?: unknown; fileInfo?: unknown; _downloadedFileInfo?: unknown } | null }).downloadedUpdateHelper
+          if (helper) { helper._file = null; helper._packageFile = null; helper.versionInfo = null; helper.fileInfo = null; helper._downloadedFileInfo = null }
+          this.release = { kind: 'checked', version }
+          return this.setState({ phase: 'available', version, message: error.message })
+        }
+${installCatch}`)
     // Non-silent mode keeps NSIS installation progress visible.
     replace('this.updater.quitAndInstall(true, true)', 'this.updater.quitAndInstall(false, true)')
   }

@@ -27,7 +27,9 @@ export function DataImportPanel({ service, embedded = false }) {
  // A receipt covers just one original Windows directory. Do not infer a match from the folder name.
  const comparable=(path:string)=>path.replaceAll('/','\\').replace(/\\+$/,'').toLowerCase()
  const migrated=Boolean(legacyDir && job?.source && comparable(job.source)===comparable(legacyDir))
- useEffect(()=>{let active=true,timer;const poll=async()=>{try{const next=await service.status();if(active)setJob(next)}catch(e){if(active)setError(e.message)}finally{if(active)timer=setTimeout(poll,800)}};void poll();return()=>{active=false;clearTimeout(timer)}},[service])
+ const activeJob = job?.state === 'scanning' || job?.state === 'running'
+ useEffect(()=>{let active=true;void service.status().then(next=>{if(active)setJob(next)},e=>{if(active)setError(e.message)});return()=>{active=false}},[service])
+ useEffect(()=>{if(!activeJob)return;let active=true,timer;const poll=async()=>{try{const next=await service.status();if(active)setJob(next)}catch(e){if(active)setError(e.message)}finally{if(active)timer=setTimeout(poll,800)}};timer=setTimeout(poll,800);return()=>{active=false;clearTimeout(timer)}},[service,activeJob])
  const start=async()=>{setError('');setChoosing(true);try{const path=await service.pickDirectory();if(path)setJob(await service.preview(path))}catch(e){setError(e.message)}finally{setChoosing(false)}}
  const confirm=async()=>{setError('');setChoosing(true);try{setJob(await service.start(job.id))}catch(e){setError(e.message)}finally{setChoosing(false)}}
  const cancel=async()=>{setError('');try{setJob(await service.cancel())}catch(e){setError(e.message)}}

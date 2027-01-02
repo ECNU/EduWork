@@ -15,7 +15,8 @@ test('explicit checks and downloads use the native driver without native dialogs
   const bridge = startMacSparkleUpdates({ appPath: '/synthetic.app/Contents/Resources/app', version: '0.3.6', platform: 'darwin', enabled: true, feeds:{stable:'https://updates.example.org/stable.xml'},
     loadAddon: path => { calls.push(path); return { setAutomaticDownload(){},install(){},probe:()=>calls.push('probe'),snapshot:()=>({state:'idle'}), start: () => calls.push('start'), check: () => calls.push('check'), setFeed:()=>{} } } })
   const before = await bridge.action('status')
-  assert.equal(before.update.nativeUI, false)
+  assert.equal(before.update.nativeUpdater, true)
+  assert.equal(Object.hasOwn(before.update, 'nativeUI'), false)
   assert.equal(before.update.state, 'idle')
   assert.equal((await bridge.action('check-updates')).phase, 'ready')
   assert.deepEqual(calls, [join('/synthetic.app/Contents/Resources/app','native/sparkle.node'), 'start', 'probe'])

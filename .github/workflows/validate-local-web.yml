@@ -79,7 +79,7 @@ jobs:
         run: >-
           node --test
           core/tests/product-release-identity.test.mjs core/tests/publisher-acceptance.test.mjs
-          core/dsh-host/test/release-policy.test.mjs core/dsh-host/test/desktop-updates.test.mjs
+          core/dsh-host/test/release-policy.test.mjs
           core/dsh-electron/tests/startup-hint.test.mjs core/dsh-electron/tests/update-observer.test.mjs
           core/dsh-electron/tests/update-presentation.test.mjs core/dsh-electron/tests/update-workbench.test.mjs
           core/dsh-electron/tests/installed-manifest.test.mjs core/dsh-electron/tests/updater-manifest.test.mjs

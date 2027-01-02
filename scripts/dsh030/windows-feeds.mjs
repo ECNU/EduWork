@@ -2,7 +2,7 @@
 // releases list: only the operator's approved targets participate in promotion.
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { compareVersions } from '../../dsh-host/desktop-updates.mjs'
+import { compareVersions } from '../../dsh-host/release-policy.mjs'
 import { windowsFeedNames } from '../../dsh-electron/src/installed-updates.mjs'
 import { desktopVersion } from '../desktop-build-plan.mjs'
 

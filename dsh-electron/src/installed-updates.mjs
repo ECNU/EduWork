@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs'
+import { existsSync, lstatSync } from 'node:fs'
 import { join } from 'node:path'
 import { appImageChannels, guardAppImageInstall } from './linux-appimage-updates.mjs'
 
@@ -19,8 +19,8 @@ export function installedChannels(layout) {
   }
 }
 
-export function startInstalledUpdates({ app, resourcesPath, version, policy, onPolicy, stopBeforeInstall, Coordinator,
-  previewChannel = 'develop', feedLayout, image, appImageUpdater, appImageProvider }) {
+export function startInstalledUpdates({ app, resourcesPath, version, policy, onPolicy, inspectTasks, confirmInstall, stopBeforeInstall, onInstallFailure, locale,
+  platform = process.platform, updater, Coordinator, previewChannel = 'develop', feedLayout, image, appImageUpdater, appImageProvider }) {
   const enabled = () => app.isPackaged && existsSync(join(resourcesPath, 'app-update.yml'))
   if (!enabled()) return {
     async action() {
@@ -36,14 +36,35 @@ export function startInstalledUpdates({ app, resourcesPath, version, policy, onP
   let idle = 'idle'
   const coordinator = new Coordinator(state => {
     if (state.phase === 'idle') idle = 'up_to_date'
+    if (state.phase === 'error' && state.failedOperation === 'install') onInstallFailure?.(state)
     return state
   }, async () => {
     if (!enabled()) return false
-    if (image) guard = await guardAppImageInstall(image, appImageUpdater, downloaded, coordinator.state.version)
-    await stopBeforeInstall()
+    // Verify the staged package before asking the user to quit or locking Host.
+    if (platform === 'win32') {
+      const path = (updater ?? coordinator.updater)?.installerPath
+      let available = false
+      try { available = typeof path === 'string' && path.length > 0 && lstatSync(path).isFile() } catch { /* Removed or inaccessible. */ }
+      if (!available) {
+        const zh = (locale?.()?.id ?? 'zh-CN').toLowerCase().startsWith('zh')
+        throw Object.assign(new Error(zh
+          ? '无法读取已下载的安装包，请重新下载。'
+          : 'The downloaded installer could not be read. Please download the update again.'), { redownload: true })
+      }
+    }
+    if (image) {
+      try { guard = await guardAppImageInstall(image, appImageUpdater, downloaded, coordinator.state.version) }
+      catch (error) {
+        if (error instanceof Error && /重新下载/.test(error.message)) error.redownload = true
+        throw error
+      }
+    }
+    const active = inspectTasks ? await inspectTasks() : false
+    if (confirmInstall && !await confirmInstall()) return false
+    await stopBeforeInstall(active)
     guard?.verify()
     return true
-  }, undefined, enabled, () => version, undefined, channelFor(policy), undefined, undefined, image ? appImageChannels : installedChannels(feedLayout))
+  }, updater, enabled, () => version, undefined, channelFor(policy), undefined, undefined, image ? appImageChannels : installedChannels(feedLayout))
   if (image) {
     // appimagetool does not append electron-builder's differential block map.
     appImageUpdater.disableDifferentialDownload = true
@@ -58,7 +79,7 @@ export function startInstalledUpdates({ app, resourcesPath, version, policy, onP
     return { shell: 'electron', version, phase: state.phase, message: state.message ?? `软件更新：${mapped ?? state.phase}`,
       update: { enabled: enabled(), state: mapped, policy, latestVersion: state.version, percent: state.percent,
         downloadedBytes: state.downloadedBytes, totalBytes: state.totalBytes, canSchedule: false,
-        failedOperation: state.failedOperation, error: state.phase === 'error' ? state.message : undefined,
+        failedOperation: state.failedOperation, error: state.phase === 'error' || state.phase === 'available' ? state.message : undefined,
         ...(state.phase === 'error' && { installedFailure: {
           downloadFailure: state.downloadFailure, preparationFailure: state.preparationFailure,
         } }) } }

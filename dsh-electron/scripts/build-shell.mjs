@@ -70,7 +70,7 @@ for (const file of files) {
     continue
   }
   text = adaptNativeDesktopSource(file, text)
-  if (file === 'apps/desktop/src/preload-app.ts') { text += '\n' + await readFile(join(repository, 'dsh-electron/src/dock-theme-preload.cjs'), 'utf8') + '\n' + await readFile(join(repository, 'dsh-electron/src/boot-motion-preload.cjs'), 'utf8'); text += '\n' + await readFile(join(repository, 'dsh-electron/src/boot-brand-preload.cjs'), 'utf8'); text += '\n' + await readFile(join(repository, 'dsh-electron/src/boot-hint-preload.cjs'), 'utf8'); text += '\n' + await readFile(join(repository, 'dsh-electron/src/sidebar-browser-preload.cjs'), 'utf8') }
+  if (file === 'apps/desktop/src/preload-app.ts') { text += '\n' + await readFile(join(repository, 'dsh-electron/src/dock-theme-preload.cjs'), 'utf8') + '\n' + await readFile(join(repository, 'dsh-electron/src/boot-motion-preload.cjs'), 'utf8'); text += '\n' + await readFile(join(repository, 'dsh-electron/src/boot-brand-preload.cjs'), 'utf8'); text += '\n' + await readFile(join(repository, 'dsh-electron/src/boot-hint-preload.cjs'), 'utf8'); text += '\n' + await readFile(join(repository, 'dsh-electron/src/sidebar-browser-preload.cjs'), 'utf8'); text += '\n' + await readFile(join(repository, 'dsh-electron/src/workbench-preload.cjs'), 'utf8') }
   const target = join(output, file.slice('apps/desktop/'.length))
   await mkdir(dirname(target), { recursive: true }); await writeFile(target, text)
   rows.push({ path: file, originalSHA256: digest(before), derivedSHA256: digest(text), changed: !before.equals(Buffer.from(text)) })
@@ -103,9 +103,7 @@ for (const name of ['user-config.mjs', 'configuration-file.mjs', 'configuration-
 await copyFile(join(repository, 'dsh-plugins/media-openai/lib/config.js'), join(output, 'src/media-config.mjs'))
 await copyFile(join(repository, 'packages/dsh-academic-calendar/lib/model.js'), join(output, 'src/academic-calendar-model.mjs'))
 await copyFile(join(repository, 'dsh-host/enterprise-model-updates.mjs'), join(output, 'src/enterprise-model-updates.mjs'))
-await copyFile(join(repository, 'dsh-host/desktop-updates.mjs'), join(output, 'src/desktop-updates.mjs'))
 await copyFile(join(repository, 'dsh-host/release-policy.mjs'), join(output, 'src/release-policy.mjs'))
-await copyFile(join(repository, 'dsh-host/workbench-support.mjs'), join(output, 'src/workbench-support.mjs'))
 await copyFile(join(repository, 'dsh-host/diagnostics.mjs'), join(output, 'src/diagnostics.mjs'))
 await copyFile(join(repository, 'dsh-host/desktop-log.mjs'), join(output, 'src/desktop-log.mjs'))
 const vendor = 'vendor/jsonc-parser'
@@ -142,7 +140,7 @@ adapters['dsh-electron/src/' + transport] = digest(await readFile(join(repositor
 adapters['dsh-electron/src/preload-embedded.cjs'] = digest(await readFile(join(repository, 'dsh-electron/src/preload-embedded.cjs')))
 adapters['dsh-electron/src/taskbar-badges.png'] = digest(await readFile(join(repository, 'dsh-electron/src/taskbar-badges.png')))
 for (const name of ['dock-theme-preload.cjs', 'boot-motion-preload.cjs', 'preload-pet.cjs']) adapters['dsh-electron/src/' + name] = digest(await readFile(join(repository, 'dsh-electron/src', name)))
-for (const name of ['boot-brand-preload.cjs', 'boot-hint-preload.cjs', 'sidebar-browser-preload.cjs']) adapters['dsh-electron/src/' + name] = digest(await readFile(join(repository, 'dsh-electron/src', name)))
+for (const name of ['boot-brand-preload.cjs', 'boot-hint-preload.cjs', 'sidebar-browser-preload.cjs', 'workbench-preload.cjs']) adapters['dsh-electron/src/' + name] = digest(await readFile(join(repository, 'dsh-electron/src', name)))
 for (const name of ['native-profile.mjs', 'settings-migration.mjs']) adapters['dsh-host/' + name] = digest(await readFile(join(repository, 'dsh-host', name)))
 {
   for (const name of ['native-web-host.mjs', 'desktop-main.mjs', 'automation-browser.mjs', 'sidebar-browser.mjs', 'sidebar-browser-data.mjs', 'sidebar-browser-menu.mjs', 'native-desktop.mjs', 'native-desktop-bridge.mjs']) adapters['dsh-electron/src/' + name] = digest(await readFile(join(repository, 'dsh-electron/src', name)))
@@ -153,7 +151,7 @@ for (const name of ['configuration-documentation.mjs', 'configuration-reference.
 adapters['dsh-host/configuration-file.mjs'] = digest(await readFile(join(repository, 'dsh-host/configuration-file.mjs')))
 for (const name of electronAdapters) adapters['dsh-electron/src/' + name] = digest(await readFile(join(repository, 'dsh-electron/src', name)))
 adapters['dsh-electron/src/installed-updates.mjs'] = digest(await readFile(join(repository, 'dsh-electron/src/installed-updates.mjs')))
-for (const file of ['dsh-electron/native/sparkle-addon.mm', 'dsh-electron/scripts/build-shell.mjs', 'dsh-electron/src/portable-updates.mjs', 'dsh-electron/src/product.mjs', 'dsh-electron/src/native-vault.mjs', 'dsh-electron/src/configuration-files.mjs', 'dsh-electron/src/lifecycle.mjs', 'dsh-electron/src/media-transport.mjs', 'dsh-electron/src/legacy-migration.mjs', 'dsh-electron/src/external-navigation.mjs', 'dsh-host/release-policy.mjs', 'dsh-host/desktop-updates.mjs', 'dsh-host/workbench-support.mjs', 'dsh-host/diagnostics.mjs', 'dsh-host/desktop-log.mjs', 'dsh-host/product-profile.mjs', 'dsh-host/product-presets.mjs', 'dsh-host/native-resources.mjs', ...migrationAdapters.map(name => `dsh-electron/src/${name}`)]) adapters[file] = digest(await readFile(join(repository, file)))
+for (const file of ['dsh-electron/native/sparkle-addon.mm', 'dsh-electron/scripts/build-shell.mjs', 'dsh-electron/src/portable-updates.mjs', 'dsh-electron/src/product.mjs', 'dsh-electron/src/native-vault.mjs', 'dsh-electron/src/configuration-files.mjs', 'dsh-electron/src/lifecycle.mjs', 'dsh-electron/src/media-transport.mjs', 'dsh-electron/src/legacy-migration.mjs', 'dsh-electron/src/external-navigation.mjs', 'dsh-host/release-policy.mjs', 'dsh-host/diagnostics.mjs', 'dsh-host/desktop-log.mjs', 'dsh-host/product-profile.mjs', 'dsh-host/product-presets.mjs', 'dsh-host/native-resources.mjs', ...migrationAdapters.map(name => `dsh-electron/src/${name}`)]) adapters[file] = digest(await readFile(join(repository, file)))
 const notices = [], visited = new Set()
 async function collectNotice(name, from) {
   let manifestPath

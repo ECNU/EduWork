@@ -1,7 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { releaseIdentity, versionParts } from '../release-policy.mjs'
-import { compareVersions } from '../desktop-updates.mjs'
+import { compareVersions, releaseIdentity, versionParts } from '../release-policy.mjs'
 import { verifyProductReleaseIdentity } from '../../scripts/verify-product-release-identity.mjs'
 import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises'
 import { join } from 'node:path'

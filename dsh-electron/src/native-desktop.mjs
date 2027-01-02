@@ -23,7 +23,7 @@ import { shouldPresentMainWindow } from './startup-presentation.mjs'
 import { migrationNoticeRelaunchArgs } from './migration-notice.mjs'
 import { configureEduworkPaths, activateEduworkPaths, resolveInstalledFirstRun, resolvePortableRedirect, recordPortableSource, installEduworkFromDmg, prepareEduworkDesktop, nativeBootstrap, desktopReady, desktopWebRoot,
   desktopStartupWindowPresent, trackHost, desktopHostLog, isQuitting, attachDesktopWindow, configureWindowNavigation,
-  showDesktopFailure, prepareDesktopRecovery, cancelDesktopStartup, isShutdownFailed, recordStartupStopFailureHealth, showDesktop, checkProductUpdates, setDesktopQuitGuard, restartDesktop, stopDesktopServices, pickDesktopDirectory, desktopBootBrand, desktopStartupHint,
+  showDesktopFailure, prepareDesktopRecovery, cancelDesktopStartup, isShutdownFailed, recordStartupStopFailureHealth, showDesktop, checkProductUpdates, setDesktopQuitGuard, setDesktopLocale, runDesktopWorkbench, restartDesktop, stopDesktopServices, pickDesktopDirectory, desktopBootBrand, desktopStartupHint,
   showHostStartupProgress, readInitialCloseAction, productUpdateObserver, desktopCrashVersion } from './product.mjs'
 
 const bootstrapLock = configureEduworkPaths()
@@ -66,6 +66,7 @@ trackHost({ stop: closeBackend, updateTasks: action => {
 } })
 const quit = new DesktopQuitConfirmation({ locale, inspect: () => backend.host?.inspectQuit(),
   show: options => dialog.showMessageBox(options), focus: () => { if (process.platform === 'darwin') app.focus({ steal: true }) } })
+setDesktopLocale(locale)
 setDesktopQuitGuard(() => recoveryExit || sessionEnding ? Promise.resolve(true) : quit.confirm(),
   error => reportWindowFailure(error, 'host'))
 const recovery = new DesktopFatalRecovery({
@@ -245,6 +246,7 @@ async function main() {
     onBootFailure: error => reportWindowFailure(error, 'web-boot'),
     checkUpdates: checkProductUpdates,
     updates: productUpdateObserver,
+    workbench: runDesktopWorkbench,
     pickDirectory: pickDesktopDirectory,
     bootBrand: desktopBootBrand,
     bootHint: desktopStartupHint,

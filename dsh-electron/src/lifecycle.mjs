@@ -20,21 +20,27 @@ export class DesktopLifecycle {
   trackHost(host) { this.check(); this.hosts.add(host) }
   trackBridge(bridge) { this.bridges.add(bridge); this.check() }
   async updateTasks(action) {
-    if (this.hosts.size !== 1) throw new Error('Desktop Host task state is unavailable')
+    if (this.hosts.size !== 1) throw Object.assign(new Error('Desktop Host task state is unavailable'), { preparationFailure: 'tasks-unavailable' })
     const [host] = this.hosts
-    if (typeof host.updateTasks !== 'function') throw new Error('Desktop Host task state is unavailable')
+    if (typeof host.updateTasks !== 'function') throw Object.assign(new Error('Desktop Host task state is unavailable'), { preparationFailure: 'tasks-unavailable' })
     return host.updateTasks(action)
   }
   async prepareUpdateStop(activeBeforeConfirmation) {
-    let lockRequested = false
+    let lockRequested = false, stoppingHost = false
     try {
       lockRequested = true
       const active = await this.updateTasks('lock')
-      if (active && !activeBeforeConfirmation) throw new Error('New tasks started after update confirmation')
+      if (active && !activeBeforeConfirmation) {
+        throw Object.assign(new Error('New tasks started after update confirmation'), { preparationFailure: 'tasks-changed' })
+      }
+      stoppingHost = true
       await this.stopHosts({ requireGraceful: true })
       lockRequested = false
     } catch (error) {
       if (lockRequested) await this.updateTasks('unlock').catch(() => {})
+      if (error instanceof Error && !error.preparationFailure) {
+        error.preparationFailure = stoppingHost ? 'stop-failed' : 'tasks-unavailable'
+      }
       throw error
     }
   }

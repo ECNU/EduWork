@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
+import { EventEmitter } from 'node:events'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { stripTypeScriptTypes } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { runInNewContext } from 'node:vm'
 import { createProductUpdateObserver } from '../src/update-observer.mjs'
 import { startInstalledUpdates } from '../src/installed-updates.mjs'
 import { createWorkbenchUpdateHandler } from '../src/update-workbench.mjs'
@@ -14,6 +16,141 @@ import { adaptNativeDesktopSource } from '../scripts/native-desktop-source.mjs'
 
 const upstreamRoot = process.env.EDUWORK_TEST_UPSTREAM ?? 'D:/Workspace/EduWork/upstream/dsh'
 const upstream = file => import(pathToFileURL(join(upstreamRoot, 'apps/desktop/src', file)))
+
+test('an invalid Linux AppImage package also resets to available before quit confirmation so it can be redownloaded', async t => {
+  const resourcesPath = await mkdtemp(join(tmpdir(), 'eduwork-appimage-missing-'))
+  t.after(() => rm(resourcesPath, { recursive: true, force: true }))
+  await writeFile(join(resourcesPath, 'app-update.yml'), 'provider: github\n')
+  const file = 'apps/desktop/src/update-coordinator.ts'
+  const source = adaptNativeDesktopSource(file, await readFile(join(upstreamRoot, file), 'utf8'))
+  const js = stripTypeScriptTypes(source.slice(source.indexOf('export class DesktopUpdateCoordinator')), { mode: 'transform' })
+  const { DesktopUpdateCoordinator } = await import(`data:text/javascript,${encodeURIComponent(`
+    ${source.match(/^import .* from 'node:fs'$/m)[0]}
+    const autoUpdater = null, discardDesktopUpdate = undefined
+    const valid = Boolean, gt = (a, b) => a > b
+    class DesktopUpdatePreparationError extends Error {
+      constructor(kind, message, technicalDetails) { super(message); this.kind = kind; this.technicalDetails = technicalDetails }
+    }
+    const downloadFailureDetails = () => ({})
+    import { selectUpdateChannel } from '${pathToFileURL(join(upstreamRoot, 'apps/desktop/src/updates/electron-updater/channel.ts'))}'
+    ${js}`)}`)
+  const version = '0.5.2', events = []
+  const downloadedUpdateHelper = { _file: join(resourcesPath, 'missing.AppImage'), _downloadedFileInfo: {} }
+  const appImageUpdater = Object.assign(new EventEmitter(), {
+    installerPath: join(resourcesPath, 'missing.AppImage'),
+    downloadedUpdateHelper,
+    async checkForUpdates() { return { isUpdateAvailable: true, updateInfo: { version } } },
+    async downloadUpdate() {
+      this.emit('update-downloaded', { version, downloadedFile: this.installerPath, files: [{ size: 10, sha2: 'a'.repeat(64) }] })
+      return [this.installerPath]
+    },
+    quitAndInstall() { events.push('install') },
+  })
+  const backend = startInstalledUpdates({
+    app: { isPackaged: true }, resourcesPath, version: '0.5.1', policy: 'stable',
+    platform: 'linux', image: { path: join(resourcesPath, 'EduWork.AppImage'), stat: {} },
+    updater: appImageUpdater, appImageUpdater, Coordinator: DesktopUpdateCoordinator,
+    inspectTasks: async () => { events.push('inspect'); return false },
+    confirmInstall: async () => { events.push('confirm'); return true },
+    stopBeforeInstall: async () => { events.push('stop') },
+  })
+  t.after(() => backend.close())
+  await backend.action('check-updates')
+  await backend.action('download-update')
+  for (let i = 0; i < 20 && (await backend.action('status')).update.state !== 'ready'; i++) {
+    await new Promise(resolve => setTimeout(resolve, 10))
+  }
+  assert.equal((await backend.action('status')).update.state, 'ready')
+  const retry = await backend.action('install-update')
+  assert.deepEqual(events, [])
+  assert.equal(retry.update.state, 'available')
+  assert.match(retry.update.error, /重新下载/)
+  assert.equal(downloadedUpdateHelper._file, null)
+})
+
+test('a vanished NSIS installer returns to download before quit confirmation or host shutdown and clears stale updater cache', async t => {
+  const resourcesPath = await mkdtemp(join(tmpdir(), 'eduwork-update-missing-'))
+  t.after(() => rm(resourcesPath, { recursive: true, force: true }))
+  await writeFile(join(resourcesPath, 'app-update.yml'), 'provider: github\n')
+  const file = 'apps/desktop/src/update-coordinator.ts'
+  const source = adaptNativeDesktopSource(file, await readFile(join(upstreamRoot, file), 'utf8'))
+  assert.doesNotMatch(source, /无法读取已下载的安装包/, 'upstream coordinator patch must stay locale-neutral')
+  // Run the locked coordinator outside Electron with the platform and update feed fixed.
+  const js = stripTypeScriptTypes(source.slice(source.indexOf('export class DesktopUpdateCoordinator')), { mode: 'transform' })
+  const { DesktopUpdateCoordinator } = await import(`data:text/javascript,${encodeURIComponent(`
+    ${source.match(/^import .* from 'node:fs'$/m)[0]}
+    const autoUpdater = null, discardDesktopUpdate = undefined
+    const valid = Boolean, gt = (a, b) => a > b
+    class DesktopUpdatePreparationError extends Error {
+      constructor(kind, message, technicalDetails) { super(message); this.kind = kind; this.technicalDetails = technicalDetails }
+    }
+    const downloadFailureDetails = () => ({})
+    import { selectUpdateChannel } from '${pathToFileURL(join(upstreamRoot, 'apps/desktop/src/updates/electron-updater/channel.ts'))}'
+    ${js}`)}`)
+  const version = '0.5.2', installerPath = join(resourcesPath, 'installer.exe'), events = []
+  const downloadedUpdateHelper = { _file: installerPath, _packageFile: null, versionInfo: { version }, fileInfo: {}, _downloadedFileInfo: {} }
+  const updater = Object.assign(new EventEmitter(), {
+    installerPath,
+    downloadedUpdateHelper,
+    async checkForUpdates() { return { isUpdateAvailable: true, updateInfo: { version } } },
+    async downloadUpdate() {
+      await writeFile(installerPath, 'installer')
+      downloadedUpdateHelper._file = installerPath
+      downloadedUpdateHelper._downloadedFileInfo = { version }
+      this.emit('update-downloaded', { version })
+      return [installerPath]
+    },
+    quitAndInstall() { events.push('install') },
+  })
+  const backend = startInstalledUpdates({
+    app: { isPackaged: true }, resourcesPath, version: '0.5.1', policy: 'stable',
+    platform: 'win32', updater, Coordinator: DesktopUpdateCoordinator,
+    locale: () => ({ id: 'zh-CN' }),
+    inspectTasks: async () => { events.push('inspect'); return false },
+    confirmInstall: async () => { events.push('confirm'); return true },
+    stopBeforeInstall: async active => { events.push(['stop', active]) },
+  })
+  t.after(() => backend.close())
+  await backend.action('check-updates')
+  await backend.action('download-update')
+  for (let i = 0; i < 20 && (await backend.action('status')).update.state !== 'ready'; i++) {
+    await new Promise(resolve => setTimeout(resolve, 10))
+  }
+  assert.equal((await backend.action('status')).update.state, 'ready')
+  await rm(installerPath)
+  const retry = await backend.action('install-update')
+  assert.deepEqual(events, [], 'missing installer must fail before task inspection, quit confirmation, or Host stop')
+  assert.equal(retry.update.state, 'available')
+  assert.match(retry.update.error, /重新下载/)
+  assert.equal(downloadedUpdateHelper._file, null)
+  assert.equal(downloadedUpdateHelper._downloadedFileInfo, null)
+  await backend.action('download-update')
+  for (let i = 0; i < 20 && (await backend.action('status')).update.state !== 'ready'; i++) {
+    await new Promise(resolve => setTimeout(resolve, 10))
+  }
+  assert.equal((await backend.action('status')).update.state, 'ready')
+  await backend.action('install-update')
+  assert.deepEqual(events, ['inspect', 'confirm', ['stop', false], 'install'])
+})
+
+test('portable download errors use DSH copy without replacing migration guidance or diagnostics', async () => {
+  const { desktopUpdateErrorSummary } = await upstream('update-presentation.ts')
+  const { messages } = (await upstream('locale.ts')).resolveDesktopLocale('zh-CN')
+  const error = 'read update download: local error: tls: bad record MAC'
+  const status = { message: error, update: { state: 'error', error, failedOperation: 'download' } }
+  const getCoordinator = () => ({ action: async () => status })
+  const handler = createWorkbenchUpdateHandler({
+    getCoordinator, observer: createProductUpdateObserver({ getCoordinator }), portable: true,
+    summarizeError: state => desktopUpdateErrorSummary(state, messages),
+    runWorkbench: (_, snapshot) => snapshot,
+  })
+  assert.equal((await handler('status')).update.error, messages.updateDownloadFailed)
+  assert.equal((await handler('diagnostics')).update.error, error)
+  status.update = { state: 'error', error: '请重新打开旧客户端', migrationMode: 'upgrade', failedOperation: 'install' }
+  assert.equal((await handler('status')).update.error, status.update.error)
+  status.update = { state: 'error', error: '软件更新偏好文件无效' }
+  assert.equal((await handler('status')).update.error, status.update.error)
+})
 
 test('installed checks use DSH summaries for actions and polling but keep the diagnostic snapshot', async () => {
   const { desktopUpdateErrorSummary } = await upstream('update-presentation.ts')

@@ -87,6 +87,25 @@ test('same-version hints explain missing actions without authorizing a download 
   }
 })
 
+test('migration stays ready and busy while waiting for quit confirmation, and enters applying only after approval', async () => {
+  const confirmation = Promise.withResolvers(), enteredConfirm = Promise.withResolvers()
+  const stopping = Promise.withResolvers(), enteredStop = Promise.withResolvers()
+  const { migration } = fixture({
+    confirm: async () => { enteredConfirm.resolve(); return confirmation.promise },
+    stop: async () => { enteredStop.resolve(); return stopping.promise },
+  })
+  await migration.start('download', update, idle)
+  const run = migration.start('install', update, idle)
+  await enteredConfirm.promise
+  assert.equal(migration.state(update).state, 'ready')
+  assert.equal(migration.state(update).busy, true)
+  confirmation.resolve(true)
+  await enteredStop.promise
+  assert.equal(migration.state(update).state, 'applying')
+  stopping.resolve()
+  await run
+})
+
 test('ready releases the download reservation and strict handoff advances only after each prior step', async () => {
   for (const failAt of ['verify', 'preflight', 'inspect', 'confirm', 'stop', 'write', 'launch', undefined]) {
     const { migration, seen } = fixture({}, failAt)

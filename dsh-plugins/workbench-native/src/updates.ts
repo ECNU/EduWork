@@ -21,7 +21,8 @@ const hasContentState=(c,state)=>c?.state===state||c?.components?.configuration?
 // One native state and one poller serve the footer, modal and settings. Closing
 // settings or the modal never stops a native download or loses its progress.
 export function createUpdateController(service) {
- let view={status:null as any,open:false,statusError:'',error:'',working:''},timer:any,stopped=false,statusRequest:any,statusRevision=0
+ let view={status:null as any,open:false,statusError:'',error:'',working:'',stopping:null as string|null},timer:any,stopped=false,statusRequest:any,statusRevision=0
+ let generation=0
  const waits=new Set<()=>void>()
  const listeners=new Set<()=>void>()
  const publish=patch=>{
@@ -41,46 +42,80 @@ export function createUpdateController(service) {
   return {promise,settle}
  }
  const read=async()=>{
-  if(stopped)return
+  if(stopped||view.stopping)return
+  const revision=statusRevision
   let request=statusRequest
   if(!request){
-   const revision=statusRevision
    request=Promise.resolve().then(()=>service('status')).then(status=>({ok:true,status}),error=>({ok:false,error})).then(result=>{
-    if(statusRequest===request)statusRequest=null
+    if(statusRequest!==request)return
+    statusRequest=null
     if(result.ok){if(statusRevision===revision)publish({status:result.status,statusError:''});else if(view.statusError)publish({statusError:''})}
-    else if(statusRevision===revision)publish({statusError:`无法读取更新状态：${result.error?.message||String(result.error)}`})
+    else if(statusRevision===revision){
+     const reason=result.error?.message
+     publish({statusError:/^[\u4e00-\u9fff，。]{1,40}$/u.test(reason)?(/请(?:稍后)?重试。$/.test(reason)?reason:`无法读取更新状态：${reason}`):'暂时无法读取更新状态，请重试。'})
+    }
    })
    statusRequest=request
   }
   const {promise,settle}=wait(10_000)
   const elapsed=await Promise.race([request,promise])
   settle()
-  if(elapsed)publish({statusError:'无法读取更新状态：读取更新状态超时（10 秒）'})
+  // A newer ready snapshot supersedes this deadline. A running operation
+  // still needs to report a stuck progress stream so the panel can be closed.
+  if(elapsed&&statusRequest===request&&(statusRevision===revision||activePoll()))publish({statusError:'获取更新状态超时（10 秒），请重试。'})
  }
  const activePoll=()=>!view.statusError&&(Boolean(view.status?.portableMigration?.busy)||[view.status?.update?.state,view.status?.contentUpdate?.state].some(state=>['checking','downloading','verifying','applying'].includes(state)))
- const poll=async()=>{timer=undefined;await read();if(!stopped)timer=setTimeout(poll,activePoll()?350:2500)}
+ const poll=async()=>{
+  const current=generation
+  timer=undefined
+  await read()
+  if(!stopped&&current===generation&&!view.stopping&&view.status?.shell!=='web')timer=setTimeout(poll,activePoll()?350:2500)
+ }
+ // Host lifetime is independent of the updater snapshot. An install request
+ // can still return ready, or enter applying before the user confirms.
+ const unsubscribe=(window as any).eduworkDesktop?.onHostStopping?.(stopping=>{
+  if(stopped||view.stopping===stopping)return
+  generation++
+  clearTimeout(timer)
+  timer=undefined
+  statusRequest=null
+  waits.forEach(settle=>settle())
+  publish({stopping,statusError:'',error:'',working:''})
+  if(!stopping)void poll()
+ })
  const run=async(action)=>{
+  if(stopped||view.stopping)return
+  const current=generation
   if(action==='cancel-portable-migration') {
    try { publish({status:await service(action),error:''}) } catch(e) { publish({error:e.message}) }
    return
   }
   if(stopped||view.working)return
   const started=Date.now(),working=action==='check-updates'?'checking':action==='download-update'&&view.status?.update?.manualDownload?'opening':action==='download-update'&&!view.status?.update?.migrationMode?'downloading':action.startsWith('use-')?'switching':action.includes('software-updates')?'settings':''
-  publish({error:'',working})
+  const restarting=['install-update','install-portable-migration','restart-content-update'].includes(action)
+  publish({error:'',working:restarting?'confirming':working})
   try {
    const status=await service(action)
+   if(current!==generation)return
    publish({status})
    if(!stopped&&timer!==undefined&&activePoll()){clearTimeout(timer);timer=setTimeout(poll,350)}
    if(status.phase==='error'&&!status.update?.error)publish({error:status.message})
    return status
-  } catch(e) {publish({error:e.message})}
-  finally{if(working)await wait(Math.max(0,450-(Date.now()-started))).promise;publish({working:''});void read()}
+  } catch(e) {
+   if(current!==generation)return
+   const raw=(e?.message??String(e)).replace(/^Error invoking remote method '[^']+': (?:Error: )?/u,'')
+   if(e?.name==='TimeoutError'||raw==='The operation was aborted due to timeout')publish({error:'更新操作超时，请重试。'})
+   else publish({error:/^(transport failure|failed to fetch|fetch failed|networkerror|load failed)/i.test(raw)?'暂时无法连接桌面服务，请重试。':raw})
+  } finally{
+   if(working&&current===generation)await wait(Math.max(0,450-(Date.now()-started))).promise
+   if(current===generation){publish({working:''});void read()}
+  }
  }
  void poll()
  const open=()=>{publish({open:true});if(!view.statusError&&!view.status?.portableMigration?.busy&&!['error','ready'].includes(view.status?.portableMigration?.state)&&view.status?.contentUpdate?.state!=='downloading'&&!hasContentState(view.status?.contentUpdate,'ready')&&!hasContentState(view.status?.contentUpdate,'error')&&(!view.status?.update||['idle','installed','up_to_date','current'].includes(view.status.update.state)))void run('check-updates')}
  const event=()=>open();window.addEventListener('eduwork:open-updates',event)
  const close=()=>{if(view.statusError||view.status?.update?.migrationMode||view.status?.update?.state!=='verifying')publish({open:false})}
- return {subscribe:fn=>{listeners.add(fn);return()=>listeners.delete(fn)},getSnapshot:()=>view,run,open,close,retry:read,dispose:()=>{stopped=true;clearTimeout(timer);waits.forEach(settle=>settle());window.removeEventListener('eduwork:open-updates',event)}}
+ return {subscribe:fn=>{listeners.add(fn);return()=>listeners.delete(fn)},getSnapshot:()=>view,run,open,close,retry:read,dispose:()=>{stopped=true;unsubscribe?.();clearTimeout(timer);waits.forEach(settle=>settle());window.removeEventListener('eduwork:open-updates',event)}}
 }
 export function useUpdates(controller){return useSyncExternalStore(controller.subscribe,controller.getSnapshot,controller.getSnapshot)}
 const percent=s=>s?.downloadStage==='verifying'?(s.totalFiles>0?Math.min(100,Math.floor(s.checkedFiles/s.totalFiles*100)):0):s?.totalBytes>0?Math.min(100,Math.floor(s.downloadedBytes/s.totalBytes*100)):0
@@ -126,7 +161,7 @@ function ContentPanel({controller,content:c,working,settings}) {
   c.state==='downloading'&&h(React.Fragment,null,
    h('div',{role:'progressbar','aria-label':'内容下载进度','aria-valuemin':0,'aria-valuemax':100,'aria-valuenow':progress,style:{height:6,marginTop:10,borderRadius:999,overflow:'hidden',background:border}},h('div',{style:{width:`${progress}%`,height:'100%',background:accent}})),
    h('p',{style:note},`${size(c.downloadedBytes)} / ${size(c.totalBytes)} · ${progress}%`)),
-  ['available','ready'].includes(c.state)&&h('div',{style:{display:'flex',justifyContent:'flex-end',marginTop:10}},h('button',{type:'button',disabled:Boolean(working),style:{...primary,...(working?disabledStyle:{})},onClick:()=>controller.run(c.state==='available'?'download-content-update':'restart-content-update')},c.state==='available'?'下载内容更新':'重启使内容生效')),
+  ['available','ready'].includes(c.state)&&h('div',{style:{display:'flex',justifyContent:'flex-end',marginTop:10}},h('button',{type:'button',disabled:Boolean(working||c.restarting),style:{...primary,...(working||c.restarting?disabledStyle:{})},onClick:()=>controller.run(c.state==='available'?'download-content-update':'restart-content-update')},c.state==='available'?'下载内容更新':c.restarting?'正在准备重启…':'重启使内容生效')),
   c.state==='ready'&&h('p',{style:note},'可以继续使用；重启前请先完成正在运行的任务。'))
 }
 function migrationHint(hint, checking) {
@@ -178,11 +213,11 @@ function PreviewConfirmation({cancel,confirm}) {
    h('button',{type:'button',style:primary,onClick:confirm},'切换到开发预览版')))
 }
 export function UpdatePanel({controller, settings = false, header = false}) {
- const {status,statusError,error,working}=useUpdates(controller),s=status?.update,c=status?.contentUpdate,migration=status?.portableMigration
+ const {status,statusError,error,working,stopping}=useUpdates(controller),s=status?.update,c=status?.contentUpdate,migration=status?.portableMigration
  const verifyingPackage=s?.state==='verifying',state=verifyingPackage?'verifying':working||s?.state||status?.phase
  const migrationReady=s?.migrationMode==='upgrade'&&s.state==='ready'
  const hint=settings&&!statusError&&!migration&&migrationHint(status?.portableMigrationHint,state==='checking')
- const busy=['checking','downloading','verifying','applying','switching','settings','opening'].includes(state)
+ const busy=['checking','downloading','verifying','applying','switching','settings','opening','confirming'].includes(state)
  const enabled=status&&status.shell!=='web'&&(s?.enabled!==false||c?.enabled)
  const softwareEnabled=s?.userEnabled??s?.enabled
  const toggleLocked=Boolean(working||statusError||migration?.busy)||s?.busy||s?.installOnQuit||s?.installOnNextStart||['checking','downloading','verifying','applying'].includes(s?.state)||(s?.state==='ready'&&!migrationReady)
@@ -220,6 +255,8 @@ export function UpdatePanel({controller, settings = false, header = false}) {
  const showProgress=!statusError&&s?.enabled!==false&&['checking','downloading','verifying','applying'].includes(state)
  const checkDisabled=!statusError&&(locked||!enabled)
  const check=h('button',{type:'button',style:{...button,flexShrink:0,...(header?{minWidth:108,background:'transparent',fontWeight:500}:{}),...(checkDisabled?disabledStyle:{})},disabled:checkDisabled,onClick:statusError?controller.retry:()=>controller.run('check-updates')},statusError?'重试读取状态':state==='checking'?'检查中…':!softwareEnabled&&c?.enabled?'检查内容更新':'检查更新')
+ if(stopping)return header?null:h('div',{'data-eduwork-update-panel':true},h('p',{role:'status',style:note},stopping==='install'?'正在退出并安装更新…':stopping==='restart'?'正在退出并重新启动…':'正在退出…'))
+ if(working==='confirming'&&!header)return h('div',{'data-eduwork-update-panel':true},h('p',{role:'status',style:note},'正在准备重启…'))
  if(settings&&status?.shell==='web')return null
  if(header)return h('div',{'data-about-check':true,style:{textAlign:'center'}},check,
   !alert&&softwareEnabled&&state==='up_to_date'&&h('p',{role:'status',style:note},'已是最新版本'))
@@ -229,6 +266,7 @@ export function UpdatePanel({controller, settings = false, header = false}) {
  const content=c?.enabled&&h(ContentPanel,{controller,content:c,working:working||migration?.busy,settings})
  const linux=s?.manualDownload||s?.appImage
  const channelHint=linux&&policy==='development'?'仅检查开发预览版，切换渠道不会降级。':policy==='development'?'接收开发预览版和版本号更高的公测稳定版。':'只接收公测稳定版，切换渠道不会降级。'
+ const retryAction=!statusError&&state==='error'&&(s?.migrationMode==='upgrade'||(s?.failedOperation==='install'&&Boolean(s?.latestVersion)&&!s?.releaseNotesURL&&!s?.retryDownload))
  return h('div',{'data-eduwork-update-panel':true,'data-appimage-updates':s?.appImage||undefined},
   settings?h(React.Fragment,null,
    h('h4',{'data-update-title':true},'更新设置'),
@@ -239,7 +277,7 @@ export function UpdatePanel({controller, settings = false, header = false}) {
    :h(React.Fragment,null,
   h('div',{style:row},
    h('div',{style:{minWidth:0}},
-    h('div',{style:{fontSize:14}},linux?'Linux 应用更新':(s?.nativeUpdater||s?.nativeUI)?'macOS 应用更新':'自动更新'),
+    h('div',{style:{fontSize:14}},linux?'Linux 应用更新':s?.nativeUpdater?'macOS 应用更新':'自动更新'),
     h('p',{style:{...note,overflowWrap:'anywhere'}},status?.version?`当前版本 ${status.version}`:'读取当前版本…'),
     h('p',{style:note},!status?'正在读取更新状态…':s?.canToggle===false?status.message
      :softwareEnabled?'启动时在后台检查，发现新版本后提示。':c?.enabled?'软件更新已关闭，内容更新不受影响。':'软件更新已关闭。')),
@@ -284,10 +322,10 @@ export function UpdatePanel({controller, settings = false, header = false}) {
    h('div',{style:{display:'flex',justifyContent:'flex-end',flexWrap:'wrap',gap:8,marginTop:12}},
     s.canSchedule!==false&&!s.installOnQuit&&!s.installOnNextStart&&h('button',{type:'button',style:button,onClick:()=>controller.run('schedule-update')},'下次启动时安装'),
     h('button',{type:'button',style:primary,onClick:()=>controller.run('install-update')},'立即重启更新'))),
-  alert&&!(!statusError&&s?.migrationMode==='upgrade'&&state==='error')&&h('div',{style:{display:'flex',alignItems:'center',gap:6,marginTop:12}},
+  alert&&!retryAction&&h('div',{style:{display:'flex',alignItems:'center',gap:6,marginTop:12}},
    statusDot(danger),
    h('p',{role:'alert',style:{...note,margin:0,color:danger,overflowWrap:'anywhere'}},alert)),
-  !statusError&&s?.migrationMode==='upgrade'&&state==='error'&&h('div',{style:{display:'flex',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:'8px 12px',marginTop:12}},
+  retryAction&&h('div',{style:{display:'flex',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:'8px 12px',marginTop:12}},
    alert?h('div',{style:{display:'flex',alignItems:'center',gap:6,minWidth:0,flex:'1 1 200px'}},
     statusDot(danger),
     h('p',{role:'alert',style:{...note,margin:0,color:danger,overflowWrap:'anywhere'}},alert)):h('span',null),
@@ -303,8 +341,7 @@ export function UpdatePanel({controller, settings = false, header = false}) {
    h('summary',{'data-content-summary':true},contentTitle(c),
     h('span',{'data-content-status':true},c.state==='current'?'已是最新版本':c.state==='error'?'检查失败':c.state==='ready'?'待重启':c.state==='available'?'有可用更新':'')),
    content):content,
-  s?.releaseNotesURL&&h('a',{href:s.releaseNotesURL,target:'_blank',rel:'noopener noreferrer',style:{...button,display:'inline-block',marginTop:12}},'查看发行说明'),
-  status?.url&&h('a',{href:status.url,target:'_blank',rel:'noopener noreferrer',style:{...button,display:'inline-block',marginTop:12}},'打开下载页面'))
+  s?.releaseNotesURL&&h('a',{href:s.releaseNotesURL,target:'_blank',rel:'noopener noreferrer',style:{...button,display:'inline-block',marginTop:12}},'查看发行说明'))
 }
 export function UpdateFooter({controller,wide=true}) {
  const {status,open,statusError,working}=useUpdates(controller),s=status?.update,c=status?.contentUpdate
@@ -348,18 +385,13 @@ export function UpdateFooter({controller,wide=true}) {
   }
  },[controller,showDialog])
  if(!visiblePanel)return null
- // The native Electron shell delegates software reminders to the official
- // sidebar indicator/badge. Wails and plain Web keep the legacy combined entry.
- const officialSoftwareIndicator=typeof window!=='undefined'&&(window as any).dshDesktop?.protocolVersion===1
+ // Software update reminders live in the official Electron sidebar badge;
+ // this footer entry only surfaces pending signed content updates and owns the modal.
  const contentVisible=Boolean(c?.enabled&&['available','downloading','ready','requires_software'].includes(c.state))
- const softwareVisible=!officialSoftwareIndicator&&s?.enabled&&['available','downloading','verifying','ready','applying'].includes(state)
- const softwareLabel=statusError?'更新状态不可用':state==='available'?'软件更新':verifyingPackage?'正在校验…':state==='downloading'?(s?.downloadStage==='verifying'?`校验 ${percent(s)}%`:s?.totalBytes>0?`下载 ${percent(s)}%`:'正在下载…'):state==='ready'?(s.installOnQuit?'退出时更新':'重启更新'):'正在更新…'
- const contentLabel=c?.state==='downloading'?`内容 ${percent(c)}%`:c?.state==='ready'?'内容待生效':'内容更新'
- const label=softwareVisible?softwareLabel:contentLabel
- const contentPrompt=contentVisible&&!softwareVisible
- const visible=wide&&(softwareVisible||contentVisible)
+ const label=c?.state==='downloading'?`内容 ${percent(c)}%`:c?.state==='ready'?'内容待生效':'内容更新'
+ const visible=wide&&contentVisible
  return h(React.Fragment,null,
-  visible&&h('button',{type:'button','aria-label':contentPrompt?'查看内容更新':'查看更新',title:contentPrompt?contentTitle(c):'查看软件及内容更新',onClick:e=>{e.currentTarget.focus({preventScroll:true});controller.open()},'data-eduwork-update-entry':true,'data-chatecnu-update-prompt':softwareVisible?state:c?.state,style:{flex:'0 0 auto',alignSelf:'center',minWidth:42,height:28,margin:'4px 2px 4px 6px',border:`1px solid color-mix(in srgb, ${accent} 35%, transparent)`,borderRadius:999,padding:'0 10px',background:`color-mix(in srgb, ${accent} 12%, var(--dsw-alias-bg-layer-1, #fff))`,color:'var(--dsw-alias-label-primary, #222)',cursor:'pointer',fontSize:12,fontWeight:600,whiteSpace:'nowrap',fontFamily:'system-ui, sans-serif'}},label),
+  visible&&h('button',{type:'button','aria-label':'查看内容更新',title:contentTitle(c),onClick:e=>{e.currentTarget.focus({preventScroll:true});controller.open()},'data-eduwork-update-entry':true,'data-chatecnu-update-prompt':c?.state,style:{flex:'0 0 auto',alignSelf:'center',minWidth:42,height:28,margin:'4px 2px 4px 6px',border:`1px solid color-mix(in srgb, ${accent} 35%, transparent)`,borderRadius:999,padding:'0 10px',background:`color-mix(in srgb, ${accent} 12%, var(--dsw-alias-bg-layer-1, #fff))`,color:'var(--dsw-alias-label-primary, #222)',cursor:'pointer',fontSize:12,fontWeight:600,whiteSpace:'nowrap',fontFamily:'system-ui, sans-serif'}},label),
   open&&createPortal(h('div',{style:{position:'fixed',inset:0,zIndex:11000,display:'grid',placeItems:'center',background:'rgba(0,0,0,.28)',backdropFilter:'blur(3px)'},onMouseDown:e=>{if(e.target===e.currentTarget)controller.close()}},
    h('section',{ref:dialog,tabIndex:-1,role:'dialog','aria-modal':true,'aria-label':'更新',style:{boxSizing:'border-box',width:'min(480px, calc(100vw - 32px))',maxHeight:'calc(100vh - 48px)',overflowY:'auto',padding:24,border:`1px solid ${border}`,borderRadius:16,background:'var(--dsw-alias-bg-layer-1, #fff)',color:'var(--dsw-alias-label-primary, #222)',boxShadow:'0 20px 70px #0003'}},
     h('div',{style:{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:18}},h('h2',{style:{fontSize:20,margin:0}},'更新'),h('button',{type:'button','aria-label':'关闭更新面板','data-update-close':true,disabled:verifyingPackage&&!s?.migrationMode&&!statusError,onClick:controller.close,style:button},'×')),
