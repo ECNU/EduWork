@@ -11,7 +11,7 @@ import { parseUserConfig } from '../dsh-host/user-config.mjs'
 import { documentConfiguration } from '../dsh-host/configuration-documentation.mjs'
 import { readPublisherBootstrap } from '../dsh-host/publisher-bootstrap.mjs'
 import { desktopVersion } from './desktop-build-plan.mjs'
-import { editionPluginPeers, isDsh030NpmDesktop, isDsh030Runtime } from '../dsh-host/dsh-compatibility.mjs'
+import { editionPluginPeers, isDsh030NpmDesktop, isDsh030Runtime, isDsh040NpmDesktop, hasDsh040ProductHost } from '../dsh-host/dsh-compatibility.mjs'
 import { loadDistributionBundleLayers, mergeDistributionConfigPatches } from './distribution-config-patches.mjs'
 import { pinnedDistribution } from './pinned-distribution.mjs'
 import { copyDshBundledSkills, resolveDshSkillChild } from './lib/dsh-skills.mjs'
@@ -33,8 +33,19 @@ const runtimeLock=await read(values['runtime-lock']??new URL('../'+recipe.source
 assert.equal(identity.dshVersion,runtimeLock.packageVersion)
 assert.equal(identity.dshCommit,runtimeLock.commit)
 assert.notEqual(identity.sourceAlpha,true,'Prepare each source Alpha only once')
+const preview040 = /^0\.4\./.test(identity.dshVersion)
+if(preview040){
+  // Reject incomplete trial assemblies before changing configuration or copying files.
+  assert(!values.edition && /-dev\./.test(values.version) && hasDsh040ProductHost(identity),
+    'Expected a locked public 0.4 dev product')
+  assert.equal(runtimeLock.runtime.npm.packageLockSHA256,identity.packageLockSHA256)
+  const remote='@eduwork/dsh-remote-access'
+  assert(identity.externalPackages.some(pkg=>pkg.name===remote) && identity.bundles?.includes(remote)
+    && !identity.excludedOptionalBundles?.includes(remote),'The 0.4 desktop preview requires remote access')
+}
 const resources=join(product,'resources/desktop')
-const generic=pinnedDistribution(await read(new URL('../config/distributions/generic.json',import.meta.url)))
+const generic=preview040 ? (await import('./dsh040/source-composition.mjs')).sourceDistribution040()
+  : pinnedDistribution(await read(new URL('../config/distributions/generic.json',import.meta.url)))
 generic.packages=generic.packages.map(name=>name==='@shlv/dsh-literature'?'@eduwork/dsh-literature':name)
 const pluginNames=[...new Set(generic.plugins.map(plugin=>plugin.name.replace(/\/search-auto$/, ''))) ]
 if(values.edition){
@@ -129,5 +140,6 @@ await verifyPublishedPackageFiles(identity.publishedPackageFiles,join(product,'d
 Object.assign(identity,{version:values.version,qualification:'Locked npm plugins with product and edition extensions; component receipts retained',automaticUpdates:release.automaticUpdates,
   sourceAlpha:!stable,sourceRelease:stable,releaseChannel:stable?'stable':'development',published:false})
 if(isDsh030Runtime(identity)) assert(isDsh030NpmDesktop(identity),'Invalid prepared npm product identity')
+if(preview040) assert(isDsh040NpmDesktop(identity),'Invalid prepared 0.4 preview identity')
 await save(join(product,'assembly.json'),identity)
 console.log(JSON.stringify({distribution:identity.distribution,version:identity.version,dshVersion:identity.dshVersion,sourceAlpha:!stable,automaticUpdates:release.automaticUpdates}))

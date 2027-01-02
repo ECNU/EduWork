@@ -6,6 +6,29 @@ import { join } from 'node:path'
 import { desktopVersion, desktopBuildPlan, desktopBuildRecipe, validateBuildRequest } from '../scripts/desktop-build-plan.mjs'
 import { windowsStages } from '../scripts/lib/windows-stages.mjs'
 import { macosStages } from '../scripts/lib/macos-stages.mjs'
+import { pinnedDshInputs, verifyPinnedDshReceipt } from '../scripts/pinned-dsh-contract.mjs'
+
+test('only an explicit public dev input check selects the pinned 0.4 compiler and Runtime', async () => {
+  const core = join(import.meta.dirname, '..'), version = '0.5.3-dev.20270102.1', dshVersion = '0.4.0-rc.2'
+  const defaults = await desktopBuildPlan({ core, version })
+  assert.equal(defaults.dshVersion, '0.3.0-rc.5')
+  const { plan, verifyReceipt } = await pinnedDshInputs({ version, dshVersion })
+  assert.equal(plan.dshVersion, dshVersion)
+  assert.equal(plan.upstreamCommit, '29eacede0b60be1d4943f53ab40854d55a207ffd')
+  assert.equal(plan.sourceLock, join(plan.core, 'third_party/dsh/candidate-v0.4.0-rc.2/LOCK.json'))
+  assert.equal(plan.developmentOnly, true)
+  assert.equal(plan.automaticUpdates, false)
+  const receipt = { source: 'npm-lock', dshVersion, dshCommit: plan.upstreamCommit,
+    packageLockSHA256: '89aaf37dbe18a337706d1764f87e74601a9ca8be6c0e8479fb74419fba73ca2d' }
+  verifyReceipt(receipt)
+  assert.throws(() => verifyPinnedDshReceipt(receipt), /Runtime version/)
+  for (const change of [{ source: 'source' }, { dshCommit: defaults.upstreamCommit }, { packageLockSHA256: 'a'.repeat(64) }]) {
+    assert.throws(() => verifyReceipt({ ...receipt, ...change }))
+  }
+  for (const change of [{ version: '0.5.3' }, { version: '0.5.3-rc.1' }, { dshVersion: '0.4.0-rc.3' }, { edition: import.meta.dirname }]) {
+    await assert.rejects(desktopBuildPlan({ core, version, dshVersion, ...change }), /development version|override|public-only/)
+  }
+})
 
 test('desktop builds only select the pinned recipe while keeping the existing explicit name', () => {
   assert.equal(desktopBuildRecipe(), 'pinned-source')

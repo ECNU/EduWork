@@ -54,17 +54,21 @@ export function isDsh030Runtime(identity) {
   return identity?.dshVersion === '0.3.0-rc.5' && identity.dshCommit === '42235f1263a2e7bd2e07617d27f498dcbb77a261'
 }
 
-// Desktop 0.3 isolates plugin dependencies from DSH's own React and media packages.
+export function isDsh040Runtime(identity) {
+  return identity?.dshVersion === '0.4.0-rc.2' && identity.dshCommit === '29eacede0b60be1d4943f53ab40854d55a207ffd'
+}
+
+// Desktop 0.3 and 0.4 isolate plugin dependencies from DSH's own React and media packages.
 // The media service receives the directory that owns node_modules.
 export function mediaEnvironmentRelativePath(identity) {
   const runtimeRel = productRuntimeRelativePath(identity)
-  return isDsh030Runtime(identity) ? `${runtimeRel}/node_modules/@eduwork` : runtimeRel
+  return isDsh030Runtime(identity) || isDsh040Runtime(identity) ? `${runtimeRel}/node_modules/@eduwork` : runtimeRel
 }
 
 // The ordinary assembler verifies the complete npm inventory before installing
 // the Host. A development profile, even with npm plugins, cannot be promoted.
 function lockedNpmInput(identity) {
-  return isDsh030Runtime(identity) && identity.kind === 'eduwork-web'
+  return identity.kind === 'eduwork-web'
     && identity.developmentOnly === undefined && identity.published === false
     && identity.pluginMode === 'npm' && identity.runtimeMode === 'npm'
     && /^[0-9a-f]{64}$/.test(identity.pluginInstallLockSHA256)
@@ -73,13 +77,54 @@ function lockedNpmInput(identity) {
 }
 
 export function isDsh030PublicInput(identity) {
-  return lockedNpmInput(identity) && identity.distribution === 'eduwork' && identity.editionCommit === undefined
+  return isDsh030Runtime(identity) && lockedNpmInput(identity) && identity.distribution === 'eduwork' && identity.editionCommit === undefined
+}
+
+const sha256 = value => typeof value === 'string' && /^[0-9a-f]{64}$/.test(value)
+
+function exactVersion(value) {
+  if (typeof value !== 'string') return false
+  try { versionParts(value); return true } catch { return false }
+}
+
+function lockedPublic040(identity) {
+  return isDsh040Runtime(identity) && lockedNpmInput(identity)
+    && identity.distribution === 'eduwork' && identity.editionCommit === undefined
+    && identity.packageLockSHA256 === '89aaf37dbe18a337706d1764f87e74601a9ca8be6c0e8479fb74419fba73ca2d'
+    && new Set(identity.externalPackages.map(pkg => pkg.name)).size === identity.externalPackages.length
+    && identity.externalPackages.every(pkg => typeof pkg.name === 'string' && /^@eduwork\/dsh-[a-z0-9-]+$/.test(pkg.name)
+      && pkg.publicationStatus === 'published' && exactVersion(pkg.version)
+      && sha256(pkg.manifestSHA256) && sha256(pkg.installedFilesSHA256) && sha256(pkg.tarballSHA256)
+      && /^[0-9a-f]{40}$/.test(pkg.commit) && /^sha512-[A-Za-z0-9+/]{86}==$/.test(pkg.npm?.integrity))
+}
+
+export function isDsh040PublicInput(identity) {
+  return lockedPublic040(identity)
+    && Object.keys(identity.publishedPackageFiles ?? {}).length === identity.externalPackages.length
+    && identity.externalPackages.every(pkg => identity.publishedPackageFiles[pkg.name]?.['package.json'] === pkg.manifestSHA256)
+}
+
+// finalizeDesktopPlugins verifies every retained file, then omits the unpruned
+// inventory. Accept that summary at startup only, never as an installer input.
+export function hasDsh040ProductHost(identity) {
+  return (identity?.publishedPackageFiles === undefined ? lockedPublic040(identity) : isDsh040PublicInput(identity))
+    && identity.desktopHost?.protocolVersion === 4
+    && identity.desktopHost.upstreamCommit === identity.dshCommit
+    && sha256(identity.desktopHost.files?.['desktop-host/lib/index.js'])
+}
+
+export function isDsh040NpmDesktop(identity) {
+  if (!hasDsh040ProductHost(identity) || typeof identity.version !== 'string'
+    || !/^\d+\.\d+\.\d+-dev\.\d{8}\.[1-9]\d*$/.test(identity.version)) return false
+  try { versionParts(identity.version) } catch { return false }
+  return identity.sourceRelease === false && identity.sourceAlpha === true
+    && identity.releaseChannel === 'development' && identity.automaticUpdates === true
 }
 
 // Preparing an edition replaces the generic identifier and records the
 // separate source revision. This never opts an edition into public feeds.
 function editionInput(identity) {
-  return lockedNpmInput(identity) && typeof identity.distribution === 'string'
+  return isDsh030Runtime(identity) && lockedNpmInput(identity) && typeof identity.distribution === 'string'
     && /^[a-z0-9][a-z0-9-]*$/.test(identity.distribution)
     && identity.distribution !== 'eduwork' && identity.distribution !== dsh030Distribution
     && typeof identity.editionCommit === 'string' && /^[0-9a-f]{40}$/.test(identity.editionCommit)
@@ -134,7 +179,7 @@ function desktopPeers(manifest, identity) {
 }
 
 export function qualifiedDesktopBaseline(identity) {
-  if (isDsh030Development(identity) || isDsh030NpmDesktop(identity)) {
+  if (isDsh030Development(identity) || isDsh030NpmDesktop(identity) || isDsh040NpmDesktop(identity)) {
     return { commit: identity.dshCommit, native: true, configurableSubagents: true, upstreamReveal: true, builtinSchedule: true }
   }
   const baseline = Object.hasOwn(baselines, identity?.dshVersion) ? baselines[identity.dshVersion] : undefined

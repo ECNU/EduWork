@@ -6,6 +6,8 @@
 
 ## 输入
 
+在仓库根目录执行 `node scripts/desktop-build-plan.mjs --core . --version 0.5.3-dev.20270102.1 --dsh-version 0.4.0-rc.2` 可检查开发输入。版本号仅作示例。命令会核对指定的源码提交和 npm 锁摘要，输出开发专用构建计划，关闭自动更新。省略 `--dsh-version` 时继续使用默认发行配方。
+
 - Node.js 24.22.3，DSH 源码提交 `29eacede0b60be1d4943f53ab40854d55a207ffd`，对应 0.4.0-rc.2。
 - 通过 [#575](https://github.com/ECNU/EduWork/issues/575) 的 0.4 开发锁准备的原始 npm Runtime。Web 和桌面使用两个不同目录。原始 Runtime 的安装锁、版本和 app-boot 摘要均会核对。
 - 使用本仓库 [桌面工具锁](../third_party/dsh/candidate-v0.4.0-rc.2/desktop-probe/package-lock.json) 安装构建工具。另备与平台、架构匹配的 Electron 44.11.5 可执行文件，解压前应对照 electron 包提供的 checksums.json 校验归档。
