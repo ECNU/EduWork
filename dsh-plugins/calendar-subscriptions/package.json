@@ -1,6 +1,6 @@
 {
   "name": "@eduwork/dsh-calendar-subscriptions",
-  "version": "0.1.4",
+  "version": "0.1.5-dev.20270102.1",
   "license": "MIT",
   "description": "Fetches remote calendar feeds on a schedule and pushes them into the calendar as registered sources",
   "type": "module",
