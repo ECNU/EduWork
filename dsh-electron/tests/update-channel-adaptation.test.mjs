@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { EventEmitter } from 'node:events'
-import { lstat, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
+import { lstat, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { stripTypeScriptTypes } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -49,7 +49,9 @@ test('an invalid Linux AppImage package also resets to available before quit con
   await writeFile(join(resourcesPath, 'app-update.yml'), 'provider: github\n')
   const DesktopUpdateCoordinator = await loadCoordinator()
   const version = '0.5.2', events = []
-  const downloadedUpdateHelper = { _file: join(resourcesPath, 'missing.AppImage'), _downloadedFileInfo: {}, cacheDirForPendingUpdate: join(resourcesPath, 'pending') }
+  const pending = join(resourcesPath, 'pending')
+  await mkdir(pending)
+  const downloadedUpdateHelper = { _file: join(pending, 'missing.AppImage'), _downloadedFileInfo: {}, cacheDirForPendingUpdate: pending }
   const path = join(resourcesPath, 'EduWork.AppImage')
   const previous = process.env.APPIMAGE
   t.after(() => { if (previous === undefined) delete process.env.APPIMAGE; else process.env.APPIMAGE = previous })
@@ -57,7 +59,7 @@ test('an invalid Linux AppImage package also resets to available before quit con
   await writeFile(path, 'old', { mode: 0o755 })
   const bytes = '0123456789'
   const appImageUpdater = Object.assign(new EventEmitter(), {
-    installerPath: join(resourcesPath, 'missing.AppImage'),
+    installerPath: join(pending, 'missing.AppImage'),
     downloadedUpdateHelper,
     async checkForUpdates() { return { isUpdateAvailable: true, updateInfo: { version } } },
     async downloadUpdate() {
@@ -87,6 +89,7 @@ test('an invalid Linux AppImage package also resets to available before quit con
   assert.match(retry.update.error, /重新下载/)
   assert.equal(downloadedUpdateHelper._file, null)
   await writeFile(appImageUpdater.installerPath, bytes, { mode: 0o755 })
+  await writeFile(join(pending, 'update-info.json'), '{}')
   await backend.action('download-update')
   await new Promise(resolve => setImmediate(resolve))
   assert.equal((await backend.action('status')).update.state, 'ready')
@@ -94,6 +97,7 @@ test('an invalid Linux AppImage package also resets to available before quit con
   assert.deepEqual(events, ['inspect', 'confirm'])
   assert.equal(vanished.update.state, 'available')
   assert.match(vanished.update.error, /重新下载/)
+  assert.deepEqual(await readdir(pending), [])
   assert.equal((await readdir(resourcesPath)).some(name => name.endsWith('.bak')), false)
 })
 
