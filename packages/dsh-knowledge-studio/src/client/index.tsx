@@ -814,7 +814,7 @@ function DetailsPanel({
     })
   const applyArtifactEdit = (next: any) => setArtifact((current: any) => {
     if (current?.id !== next.id) return current
-    if (!next.citations?.length) return next
+    if (next.sourceWarning || !next.citations?.length) return next
     // File evidence IDs bind the workspace, path, revision, position and excerpt.
     const checks = new Map((current.citations ?? []).map((source: any) => [source.evidenceId, source.fresh]))
     return { ...next, sourceRoot: current.sourceRoot, citations: next.citations.map((source: any) => ({
@@ -843,7 +843,8 @@ function DetailsPanel({
       <div style={{ padding: 20, color: colors.muted }}>{t('noWorkspace')}</div>
     )
   if (evidence && ownsArtifact) {
-    const sourceRoot = artifact?.parameters?.sourceDirectory ? artifact.sourceRoot : workspace.path
+    const sourceRoot = artifact?.sourceWarning ? undefined
+      : artifact?.parameters?.sourceDirectory ? artifact.sourceRoot : workspace.path
     const evidenceActionBusy = busy || evidenceBusy !== null || !sourceRoot || artifact?.id !== artifactId
     return (
       <section
@@ -890,9 +891,9 @@ function DetailsPanel({
         </header>
         <div style={{ padding: 18, overflow: 'auto' }}>
           <div style={{ color: colors.muted, fontSize: 11 }}>
-            {artifact?.sourceRoot && <>{artifact.sourceRoot} · </>}{evidence.path} · {location(evidence)}
+            {sourceRoot && artifact?.sourceRoot && <>{sourceRoot} · </>}{evidence.path} · {location(evidence)}
           </div>
-          {evidence.fresh === false && <p role="alert">当前无法核对原文，显示生成时保存的摘录。</p>}
+          {(artifact?.sourceWarning || evidence.fresh === false) && <p role="alert">{artifact?.sourceWarning || '当前无法核对原文，显示生成时保存的摘录。'}</p>}
           <div data-studio-evidence-content style={{fontSize:14,margin:'16px 0'}}><Markdown page={{content:evidence.content}}/></div>
           {error && <p role="alert">{error}</p>}
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
@@ -933,6 +934,7 @@ function DetailsPanel({
         exportFile={async(format:string)=>(await unwrap<any>(service.exportArtifact(artifactId,format))).file}
         manage={async(action:string,value:string)=>{
           if(action==='retry') {
+            if (artifact.sourceWarning) throw new Error(artifact.sourceWarning)
             surface.setReading(false)
             const capability=workspace.capabilities.find((c:any)=>c.id===artifact.kind)
             surface.remember(sessionId,{awaitingArtifactSince:new Date().toISOString(),artifactId:''})
@@ -940,7 +942,7 @@ function DetailsPanel({
           }
           const result=await unwrap<any>(service.manageArtifact(artifactId,action,value,sessionId))
           if(action==='delete')setArtifactId('')
-          else if(action==='rename')applyArtifactEdit(result.artifact)
+          else if(action==='rename'||action==='retry-export')applyArtifactEdit(result.artifact)
           else setArtifact(result.artifact)
           await refresh()
         }}>
