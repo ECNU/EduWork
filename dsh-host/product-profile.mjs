@@ -27,10 +27,10 @@ async function canonical(path) {
 // Receipts may retain a short Windows path after a move. Compare the existing
 // ancestor's identity even when the previous module directory is now absent.
 const sameTarget = async (a, b) => typeof a === 'string' && typeof b === 'string' && same(await canonical(a), await canonical(b))
-async function atomicJSON(path, value) {
+export async function atomicJSON(path, value, mode) {
   const temporary = path + '.' + randomUUID() + '.pending'
   // Flush the complete replacement before publishing its name.
-  const handle = await open(temporary, 'wx')
+  const handle = await open(temporary, 'wx', mode)
   try {
     try { await handle.writeFile(JSON.stringify(value, null, 2) + '\n'); await handle.sync() }
     finally { await handle.close() }

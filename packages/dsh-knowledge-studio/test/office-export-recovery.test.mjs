@@ -69,6 +69,23 @@ test('recovery rejects invalid sources, incomplete generations, absent content a
   }
 })
 
+test('retrying a saved Office export keeps unbound sources in snapshot mode while running', async t => {
+  const f = await setup(t)
+  const workspace = { id: 'synthetic-workspace', defaultEnvironmentId: 'replaced' }
+  const engine = new ArtifactEngine({ workspaceRegistry: { get: () => workspace } }, { artifactPath: f.path })
+  t.after(() => engine.close())
+  const before = await engine.read(f.id)
+  assert.match(before.sourceWarning, /资料目录/)
+  const started = await engine.manage(f.id, 'retry-export')
+  assert.equal(started.status, 'running')
+  assert.equal(started.sourceWarning, before.sourceWarning)
+  assert.deepEqual(started.citations, before.citations)
+  const finished = await engine.wait(f.id)
+  assert.equal(finished.status, 'completed', finished.message)
+  assert.equal(finished.sourceWarning, before.sourceWarning)
+  assert.deepEqual(payload(finished), payload(before))
+})
+
 test('cancelled file recovery preserves payload and can resume without model generation',async t=>{
   const f=await setup(t),before=await f.engine.read(f.id)
   await f.engine.manage(f.id,'retry-export','');const stopped=await f.engine.manage(f.id,'cancel','')

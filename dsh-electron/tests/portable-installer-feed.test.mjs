@@ -155,50 +155,45 @@ test('aborting an active stream removes the partial file and skips verification'
 test('steady slow download refreshes idle timeout while stalled or over-cap streams fail with Chinese timeout message', async t => {
   const cache = await mkdtemp(join(tmpdir(), 'eduwork-installer-timeout-'))
   t.after(() => rm(cache, { recursive: true, force: true }))
-  const chunks = [bytes.subarray(0, 6), bytes.subarray(6, 12), bytes.subarray(12)]
-  const installer = target('static', staticURL)
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  // Make every chunk large enough for a progress report. Advance time only
+  // after the downloader consumes a chunk, independent of disk or CI latency.
+  const chunk = Buffer.alloc(128 * 1024, 42)
+  const data = Buffer.concat([chunk, chunk, chunk])
+  const installer = { ...target('static', staticURL), bytes: data.length, sha256: createHash('sha256').update(data).digest('hex') }
+  async function download(count, gap, maxTimeoutMs, expectTimeout) {
+    let signal, cancelled = false, received = 0
+    const fetch = async (_, options) => {
+      signal = options.signal
+      return new Response(new ReadableStream({
+        start(controller) {
+          for (let i = 0; i < count; i++) controller.enqueue(chunk)
+          if (!expectTimeout) controller.close()
+        },
+        cancel() { cancelled = true },
+      }))
+    }
+    const onProgress = ({ stage }) => {
+      if (stage !== 'downloading') return
+      received++
+      t.mock.timers.tick(gap)
+      assert.equal(signal.aborted, expectTimeout && received === count)
+    }
+    const result = downloadPortableInstaller({ installer, cache, fetch, idleTimeoutMs: 65, maxTimeoutMs, onProgress })
+    if (expectTimeout) {
+      await assert.rejects(result, /安装器下载超时/)
+      assert.deepEqual(await readdir(cache), [])
+    } else {
+      assert.deepEqual(await readFile(await result), data)
+      await rm(cache, { recursive: true, force: true })
+    }
+    assert.equal(cancelled, expectTimeout)
+    assert.equal(received, count)
+  }
 
-  // Steady trickle: total > idleTimeoutMs (60ms), each gap (25ms) < idleTimeoutMs -> succeeds
-  const slowFetch = async () => new Response(new ReadableStream({
-    async start(controller) {
-      for (const chunk of chunks) {
-        await new Promise(r => setTimeout(r, 25))
-        controller.enqueue(chunk)
-      }
-      controller.close()
-    },
-  }))
-  const saved = await downloadPortableInstaller({ installer, cache, fetch: slowFetch, idleTimeoutMs: 65, maxTimeoutMs: 1000 })
-  assert.deepEqual(await readFile(saved), bytes)
-  await rm(cache, { recursive: true, force: true })
-
-  // Stalled stream: sends one chunk then hangs -> triggers idle timeout with clear Chinese message
-  let stalledCancelled = false
-  const stalledFetch = async () => new Response(new ReadableStream({
-    start(controller) { controller.enqueue(bytes.subarray(0, 4)) },
-    cancel() { stalledCancelled = true },
-  }))
-  await assert.rejects(
-    downloadPortableInstaller({ installer, cache, fetch: stalledFetch, idleTimeoutMs: 50, maxTimeoutMs: 1000 }),
-    /安装器下载超时/,
-  )
-  assert.equal(stalledCancelled, true)
-  assert.deepEqual(await readdir(cache), [])
-
-  // Exceeding maxTimeoutMs even while trickling -> triggers total timeout with clear Chinese message
-  let capCancelled = false
-  const overCapFetch = async () => new Response(new ReadableStream({
-    start(controller) {
-      this._timer = setInterval(() => { try { controller.enqueue(Buffer.from('a')) } catch {} }, 20)
-    },
-    cancel() { clearInterval(this._timer); capCancelled = true },
-  }))
-  await assert.rejects(
-    downloadPortableInstaller({ installer: { ...installer, bytes: 1024 }, cache, fetch: overCapFetch, idleTimeoutMs: 500, maxTimeoutMs: 70 }),
-    /安装器下载超时/,
-  )
-  assert.equal(capCancelled, true)
-  assert.deepEqual(await readdir(cache), [])
+  await download(3, 40, 1000, false) // Each gap fits within the refreshed idle budget.
+  await download(1, 65, 1000, true)  // No more data before the idle timeout.
+  await download(2, 40, 70, true)    // Progress cannot extend the total cap.
 })
 
 test('electronInstallerFetch honors net.request manual redirects, allowlist, and abort', async t => {

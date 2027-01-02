@@ -1,5 +1,5 @@
 import { defineTool } from '@deepseek-ai/dsh-tools'
-import { decideWorkspaceWrite } from './tool-permissions.js'
+import { artifactPaths, artifactRoot, decideWorkspaceWrite } from './tool-permissions.js'
 import {
   actionNeedsApproval,
   normalizeOfficeRequest,
@@ -34,12 +34,6 @@ const definitions = Object.freeze({
   }),
 })
 
-function requireWorkspace(exec) {
-  const cwd = exec.agent?.session.header.cwd
-  if (typeof cwd !== 'string' || cwd.trim().length === 0) throw new Error('office tools require a session workspace')
-  return cwd
-}
-
 function tool(format, definition, ctx) {
   return defineTool({
     name: definition.name,
@@ -58,7 +52,7 @@ function tool(format, definition, ctx) {
       schema: {
         type: 'object', additionalProperties: false, properties: {
           format: { type: 'string', required: true }, action: { type: 'string', required: true },
-          reportJSON: { type: 'string', required: true }, relativePath: { type: 'string' }, mime: { type: 'string' },
+          reportJSON: { type: 'string', required: true }, relativePath: { type: 'string' }, previewPath: { type: 'string' }, mime: { type: 'string' },
         },
       },
       render: (_args, value) => [{ type: 'text', text: `<office_format>${value.format}</office_format>\n<office_action>${value.action}</office_action>${value.relativePath ? `\n<artifact>${value.relativePath}</artifact>` : ''}\n<report>\n${value.reportJSON}\n</report>` }],
@@ -67,14 +61,14 @@ function tool(format, definition, ctx) {
     timeoutMs: 310_000,
     async execute(args, exec) {
       const request = normalizeOfficeRequest(format, args)
-      const cwd = requireWorkspace(exec)
-      const root = await ctx.fs.resolve('.', { cwd, signal: exec.signal })
+      const checkout = await artifactRoot(ctx, exec)
+      const { root } = checkout
       const info = await ctx.fs.stat(root, exec.signal)
       if (info?.type !== 'directory') throw new Error('the session workspace is unavailable')
       const result = await runOffice({ request, projectPath: ctx.fs.processPath(root), signal: exec.signal })
       return {
         format, action: request.action, reportJSON: JSON.stringify(result.report),
-        ...(result.invocation.artifact === undefined ? {} : { relativePath: result.invocation.artifact, mime: result.invocation.mime }),
+        ...(result.invocation.artifact === undefined ? {} : { ...artifactPaths(checkout, result.invocation.artifact), mime: result.invocation.mime }),
       }
     },
     presentCall: args => presentOfficeCall(format, definition.name, args),

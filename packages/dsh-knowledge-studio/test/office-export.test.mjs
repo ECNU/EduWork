@@ -44,7 +44,8 @@ test('Office denial or failed validation does not silently fall back to another 
  for(const invalid of ['deny','validation']) {
   let count=0
   const ctx={tools:{get:()=>true,execute:async({arguments:a})=>{count++;return invalid==='deny'?{isError:true,error:{message:'permission denied'}}:{value:{relativePath:a.output_path,reportJSON:JSON.stringify(a.action==='create'?{ok:true}:{valid:false})}}}}}
-  await assert.rejects(exportWithOfficeTools(ctx,report,'unused','docx',{execution:{agent:{}}}),/permission denied|结构验证/)
+  const execution={agent:{session:{header:{cwd:resolve(tmpdir())}}}}
+  await assert.rejects(exportWithOfficeTools(ctx,report,'unused','docx',{execution}),invalid==='deny'?/permission denied/:/结构验证/)
   assert.equal(count,invalid==='deny'?1:2)
  }
 })

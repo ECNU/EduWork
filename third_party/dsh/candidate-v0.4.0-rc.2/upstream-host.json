@@ -1,0 +1,17 @@
+{
+  "LICENSE": "ebb4f09972aee8608be255debaf78451a68e95c290f55c240dec2ecfa16ea6be",
+  "apps/desktop/src/host-process.ts": "13cc109e4365d9c621723f22c05fce1621e8a9a29e93f8e7e0ea185de02b1058",
+  "apps/desktop/src/node-environment.ts": "cd760fede0ea4838269b09f9d68fd95dde2956d3542f16ed2a6b9629b02339bf",
+  "apps/desktop/src/web-document.ts": "c871236eb4d7bd9cd1b9a52a3152a0eae5ec530f9de9889790f62563bf9b15a7",
+  "apps/desktop-host/package.json": "83bbaca130e306f92ca90d78ca9bccdddce173d1dde9b7b690fe27a62ff7fae8",
+  "apps/desktop-host/src/index.ts": "40e69efc3d09f9eb6e4c6943c1ffb36fd527f8e1c8f6b98113d80141622d6e40",
+  "apps/desktop-host/src/update-tasks.ts": "70e480d4eb8b6f42a28fd89fe5f7533cfd40b17a5520230a5aeeadf36213042a",
+  "apps/desktop-host/src/quit-inspection.ts": "c763836b835041dd167bb008306f1cf1963f47c0614bb6433c16e22c992e821c",
+  "apps/desktop-host/src/fatal-diagnostic.ts": "e707a519e33bd4524a4797b00e5d24da6feb47d2a5b5f4e3f5aa28d202f4b6c0",
+  "apps/desktop-host/src/operation-diagnostics.ts": "1b007baa81243d68b27ef314289a087827bcc1a175ae29576fb7044fb115fc75",
+  "apps/desktop-host/src/file-drag.ts": "c4d6c91c335c5097ceb5600b76cf3ba58c0309a889ce33d9e638fa5727c07af7",
+  "apps/desktop/src/parent-authentication.ts": "1f186827200efeb047288fc96968db49b9530cdee2e3181414ded26de104576a",
+  "apps/desktop-host/src/authentication.ts": "edf6c0ef2a3365319e571bc1e9d1d6f19c48ffbfa2f003926dd77ec49bc3732c",
+  "apps/desktop-host/src/shared-texture.ts": "252e5e2f604ccf3f959338adc9b96df76af76189949e700fd9f56bde36523244",
+  "packages/host/authentication-desktop/src/index.ts": "eaacd942d6b47e66b8be90bcacad01422092ade0af153b3c975b973d045d702f"
+}

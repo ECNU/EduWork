@@ -5694,26 +5694,26 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
 					background: "color-mix(in srgb, var(--dsw-alias-state-error-primary, #a82332) 8%, transparent)",
 					border: "1px solid color-mix(in srgb, var(--dsw-alias-state-error-primary, #a82332) 28%, transparent)"
 				}
-			}, statusDot$1(danger$2), h$4("span", null, status.workspacesMissingTotal > 0 ? `有 ${status.workspacesMissingTotal} 个工作区未找到，请先核对并保留旧目录。` : "未能读取完整工作区迁移明细，请先核对并保留旧目录。")), locations, status.workspacesMoved.length > 0 && h$4(react.default.Fragment, null, h$4("p", { style: {
+			}, statusDot$1(danger$2), h$4("span", null, status.workspacesMissingTotal > 0 ? `有 ${status.workspacesMissingTotal} 个工作目录未找到，请先核对并保留旧目录。` : "未能读取完整工作区迁移明细，请先核对并保留旧目录。")), locations, status.workspacesMoved.length > 0 && h$4(react.default.Fragment, null, h$4("p", { style: {
 				margin: "10px 0 4px",
 				fontSize: 12,
 				fontWeight: 500
-			} }, shown("已复制到当前数据目录 workspaces/ 的工作区", status.workspacesMoved, status.workspacesMovedTotal)), h$4("ul", { style: {
+			} }, shown("已复制到当前数据目录 workspaces/ 的工作目录", status.workspacesMoved, status.workspacesMovedTotal)), h$4("ul", { style: {
 				margin: "0 0 8px",
 				paddingLeft: 18,
 				fontSize: 12,
 				fontFamily: mono
-			} }, status.workspacesMoved.map((row) => h$4("li", { key: row.id }, `${row.from} → ${row.to}`)))), status.workspacesMissing.length > 0 && h$4(react.default.Fragment, null, h$4("p", { style: {
+			} }, status.workspacesMoved.map((row) => h$4("li", { key: JSON.stringify([row.id, row.from]) }, `${row.from} → ${row.to}`)))), status.workspacesMissing.length > 0 && h$4(react.default.Fragment, null, h$4("p", { style: {
 				margin: "10px 0 4px",
 				fontSize: 12,
 				fontWeight: 500,
 				color: danger$2
-			} }, shown("请核对以下未找到的工作区", status.workspacesMissing, status.workspacesMissingTotal)), h$4("ul", { style: {
+			} }, shown("请核对以下未找到的工作目录", status.workspacesMissing, status.workspacesMissingTotal)), h$4("ul", { style: {
 				margin: "0 0 8px",
 				paddingLeft: 18,
 				fontSize: 12,
 				fontFamily: mono
-			} }, status.workspacesMissing.map((row) => h$4("li", { key: row.id }, row.path)))), status.workspacesDetailUnavailable ? h$4("p", { style: {
+			} }, status.workspacesMissing.map((row) => h$4("li", { key: JSON.stringify([row.id, row.path]) }, row.path)))), status.workspacesDetailUnavailable ? h$4("p", { style: {
 				margin: "6px 0",
 				fontSize: 12,
 				color: secondary$2
@@ -5755,7 +5755,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
 				display: "inline-flex",
 				alignItems: "center",
 				gap: 4
-			} }, statusDot$1(danger$2), "请核对工作区")), h$4("div", { style: card }, status.available ? details : locations, error && h$4("p", {
+			} }, statusDot$1(danger$2), "请核对工作目录")), h$4("div", { style: card }, status.available ? details : locations, error && h$4("p", {
 				role: "alert",
 				style: {
 					margin: "8px 0 0",
@@ -5787,10 +5787,10 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
 				display: "flex",
 				alignItems: "center",
 				gap: 6
-			} }, warning && statusDot$1(danger$2), warning ? "请核对迁移的工作区" : title), h$4("p", { style: {
+			} }, warning && statusDot$1(danger$2), warning ? "请核对迁移的工作目录" : title), h$4("p", { style: {
 				margin: "6px 0 12px",
 				color: secondary$2
-			} }, status.workspacesMissingTotal ? "有 " + status.workspacesMissingTotal + " 个工作区未找到，请先保留旧目录。" : status.workspacesDetailUnavailable ? "暂时无法读取迁移明细，请先保留旧目录。" : "今后请从桌面或开始菜单打开应用。" + (status.legacyExists ? "旧版目录已保留，可在「设置 → 关于」查看。" : ""))), h$4("div", { style: {
+			} }, status.workspacesMissingTotal ? "有 " + status.workspacesMissingTotal + " 个工作目录未找到，请先保留旧目录。" : status.workspacesDetailUnavailable ? "暂时无法读取迁移明细，请先保留旧目录。" : "今后请从桌面或开始菜单打开应用。" + (status.legacyExists ? "旧版目录已保留，可在「设置 → 关于」查看。" : ""))), h$4("div", { style: {
 				display: "flex",
 				gap: 8,
 				flexWrap: "wrap",

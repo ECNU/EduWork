@@ -3,7 +3,7 @@ import test from 'node:test'
 import { encodeSessionReferenceUri } from '../lib/core.js'
 import { bindMemoryCitations } from '../src/client/citations.js'
 
-function fixture() {
+function fixture(catalog = {}) {
   const handlers = new Set()
   const opened = []
   const byId = { '来源 📖': {}, 'old-thread': {}, blank: { blank: true } }
@@ -14,7 +14,7 @@ function fixture() {
   }
   const dispose = bindMemoryCitations(root, {
     sessions: { list: { getSnapshot: () => ({ byId }) } },
-    workspaces: { list: { getSnapshot: () => ({ archivedSessionIds }) } },
+    workspaces: { environments: catalog.items && {}, list: { getSnapshot: () => ({ archivedSessionIds, ...catalog }) } },
     uiWorkspace: { openSession: id => opened.push(id) },
   })
   function click(href, props = {}) {
@@ -36,6 +36,28 @@ test('Memory citations resolve the original session by id, including Unicode and
   dispose()
   assert.equal(click(encodeSessionReferenceUri('old-thread')), false)
   assert.equal(opened.length, 2)
+})
+
+test('multi-directory citations follow unique live ownership instead of a shared folder or title', () => {
+  const row = (id, ...sessionIds) => ({ workspaceId: id, defaultEnvironmentId: id, title: 'same', path: '/same', sessionIds })
+  const catalog = { phase: 'ready', items: [row('A', 'caller', '来源 📖'), row('B', 'old-thread')] }
+  const { click, opened, byId } = fixture(catalog)
+  byId.caller = { retainedBy: { mainView: 1 } }
+  click(encodeSessionReferenceUri('来源 📖'))
+  click(encodeSessionReferenceUri('old-thread'))
+  catalog.phase = 'pending'
+  click(encodeSessionReferenceUri('来源 📖'))
+  catalog.phase = 'ready'
+  catalog.items[1].sessionIds.push('来源 📖')
+  click(encodeSessionReferenceUri('来源 📖'))
+  catalog.items[1].sessionIds.pop()
+  const saved = catalog.items
+  catalog.items = []
+  click(encodeSessionReferenceUri('来源 📖'))
+  catalog.items = saved
+  byId.caller.retainedBy = {}
+  click(encodeSessionReferenceUri('来源 📖'))
+  assert.deepEqual(opened, ['来源 📖'])
 })
 
 test('the live session catalog controls navigation even if an old reply is still visible', () => {

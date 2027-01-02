@@ -1,8 +1,9 @@
 import { createHash, randomUUID } from 'node:crypto'
-import { lstat, mkdir, readFile, rename, unlink, writeFile } from 'node:fs/promises'
-import { dirname, join, resolve } from 'node:path'
+import { lstat, mkdir, readFile, realpath, rename, unlink, writeFile } from 'node:fs/promises'
+import { dirname, isAbsolute, join, resolve } from 'node:path'
 import { migrationWorkspacesFile, readMigrationJSON, readPortableMigrationReceipt, sameMigrationPath } from './first-run-migration-intent.mjs'
 import { legacyCleanup } from './legacy-program-cleanup.mjs'
+import { within } from './migration-files.mjs'
 
 const VERSION = /^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:-(?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*)(?:\.(?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*))*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/
 
@@ -41,11 +42,19 @@ function workspaceDetails(dataDir, receipt, workspaceRoots) {
   if (!Array.isArray(workspacesMoved) || !Array.isArray(workspacesMissing)
     || !workspacesMoved.every(row => typeof row?.id === 'string' && typeof row.from === 'string' && typeof row.to === 'string')
     || !workspacesMissing.every(row => typeof row?.id === 'string' && typeof row.path === 'string')) return external ? unreadable : undefined
-  // Cleanup must protect all original workspaces, even the ones not displayed.
-  for (const row of workspacesMoved) {
-    workspaceRoots.push(row.from)
-    if (row.originalRoot !== undefined) workspaceRoots.push(row.originalRoot)
+  // Both consumers need every spelling, including those beyond the 100-row preview.
+  // Old Windows receipts may only have the registry spelling, with different casing.
+  const key = path => process.platform === 'win32' ? resolve(path).toLowerCase() : resolve(path)
+  const source = key(receipt.sourceRoot), moves = []
+  for (const { from, originalRoot, to } of workspacesMoved) {
+    if (!workspaceRoots && (key(dirname(to)) !== key(join(dataDir, 'workspaces')) || resolve(to) !== to)) continue
+    for (const path of [originalRoot, from]) {
+      if (path === undefined) continue
+      if (workspaceRoots) workspaceRoots.push(path)
+      else if (typeof path === 'string' && isAbsolute(path) && within(source, key(path))) moves.push({ from: path, to })
+    }
   }
+  if (!workspaceRoots) return { importedAt: Date.parse(receipt.createdAt), moves }
   return {
     workspacesDetailFile, workspacesDetailUnavailable: false,
     workspacesMoved: (external ? workspacesMoved.slice(0, 100) : workspacesMoved).map(({ id, from, to }) => ({ id, from, to })),
@@ -82,12 +91,13 @@ export function migrationNotice({ dataLayout, distribution, productVersion, prog
     const info = await lstat(marker).catch(missing)
     if (info?.isFile() && info.size <= 1024) return JSON.parse(await readFile(marker, 'utf8'))
   }
-  const read = async () => {
+  const read = async (forResume = false) => {
     if (dataLayout !== 'installed' || !await directoryExists(resolve(dataDir)).catch(() => false)) return
     const receipt = readPortableMigrationReceipt(dataDir, { distribution })
     if (!receipt || sameMigrationPath(receipt.sourceRoot, programDir) || sameMigrationPath(receipt.sourceRoot, dataDir)
       || !Number.isFinite(Date.parse(receipt.createdAt)) || typeof receipt.sourceVersion !== 'string'
       || !VERSION.test(receipt.sourceVersion) || (receipt.intentId !== undefined && typeof receipt.intentId !== 'string')) return
+    if (forResume) return workspaceDetails(await realpath(dataDir), receipt)
     const workspaceRoots = []
     const details = workspaceDetails(dataDir, receipt, workspaceRoots)
     if (!details) return
@@ -111,6 +121,7 @@ export function migrationNotice({ dataLayout, distribution, productVersion, prog
   }
   const clean = legacyCleanup({ read, showMessageBox, processes })
   return async (action, target) => {
+    if (action === 'migration-workspaces') return await read(true) ?? {}
     if (action === 'open-migration-directory' && !['program', 'data', 'legacy'].includes(target)) throw Error('未知的迁移目录')
     const current = await read()
     const status = current?.status ?? { ...unavailable, ...location }

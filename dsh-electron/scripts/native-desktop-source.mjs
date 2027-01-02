@@ -58,7 +58,12 @@ function createUpstreamProductApi(): DshDesktopProductApi {`)
   if (file.endsWith('/fatal-recovery.ts')) {
     // Disabling all plugins also disables this distribution's essential login,
     // Studio and service adapters. Offer restart/exit, not that destructive path.
-    replace(': [messages.exitApplication, messages.restartApplication, messages.disableThirdPartyPlugins]', ': [messages.exitApplication, messages.restartApplication]')
+    if (source.includes('const actions: RecoveryAction[]')) {
+      // 0.4 maps responses through this list, including credential recovery and reporting.
+      replace("kind === 'address-in-use' ? ['exit', 'restart'] : ['exit', 'restart', 'disable-plugins']", "['exit', 'restart']")
+    } else {
+      replace(': [messages.exitApplication, messages.restartApplication, messages.disableThirdPartyPlugins]', ': [messages.exitApplication, messages.restartApplication]')
+    }
   }
   if (file.endsWith('/quit-confirmation.ts')) {
     // Host inspection errors can contain private configuration values.

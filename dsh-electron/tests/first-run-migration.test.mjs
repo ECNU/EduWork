@@ -55,6 +55,8 @@ test('installed startup quarantines invalid intent and uses its existing data wi
   await writeFile(join(sourceRoot, 'existing'), 'portable')
   await writeFile(join(targetRoot, 'existing'), 'installed')
   await writeFile(store.path, '{}')
+  assert.ok(installedMigrationIntent({ testRoot, distribution, platform, dataLayout, isolateInvalid: false }).error)
+  assert.equal(await readFile(store.path, 'utf8'), '{}')
   assert.equal(installedMigrationIntent({ testRoot, distribution, platform, dataLayout }), undefined)
   assert.equal(firstRunPendingSync({ platform, dataLayout, userRoot: targetRoot }), false)
   const backup = (await readdir(testRoot)).find(name => /^eduwork\.portable-migration\.invalid-\d+.*\.json$/.test(name))

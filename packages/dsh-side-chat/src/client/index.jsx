@@ -15,8 +15,8 @@ const NS = 'eduworkSideChat'
 const WINDOW_CONTROLLER = Symbol.for('@eduwork/dsh-side-chat/window-controllers')
 const EMPTY_STATE = { phase: 'idle', references: [] }
 const COPY = {
-  zh: { open: '开启侧边聊天', title: '侧边聊天', emptyHint: '关闭后归档，可在归档会话中查看', ask: '在侧边聊天提问', onlyOne: '已有侧聊。请先关闭，再从这里开启。', failed: '操作失败，请重试。', dismiss: '关闭' },
-  en: { open: 'Open side chat', title: 'Side chat', emptyHint: 'Closing archives this chat. You can find it in archived conversations.', ask: 'Ask in side chat', onlyOne: 'A side chat is already open. Close it to start one here.', failed: 'Something went wrong. Try again.', dismiss: 'Dismiss' },
+  zh: { open: '开启侧边聊天', title: '侧边聊天', emptyHint: '关闭后归档，可在归档会话中查看', ask: '在侧边聊天提问', append: '追加到当前侧聊', onlyOne: '已有侧聊。请先关闭，再从这里开启。', failed: '操作失败，请重试。', dismiss: '关闭' },
+  en: { open: 'Open side chat', title: 'Side chat', emptyHint: 'Closing archives this chat. You can find it in archived conversations.', ask: 'Ask in side chat', append: 'Add to current side chat', onlyOne: 'A side chat is already open. Close it to start one here.', failed: 'Something went wrong. Try again.', dismiss: 'Dismiss' },
 }
 
 const actionFallback = {
@@ -296,6 +296,12 @@ export function apply(ctx) {
           topic: topicFromQuote(referenceQuote(reference, quote)) })
       },
     }), 'side-chat: selected-text action')
+    scope.effect(() => scope.annotationSelection.register({
+      id: 'eduwork-side-chat-append', icon: 'side-chat', label: () => t('append'),
+      renderIcon: () => h(SideChatIcon),
+      available: sessionId => !!navigation.focused(sessionId),
+      run: payload => navigation.append(payload),
+    }), 'side-chat: append to focused chat')
   })
   ctx.effect(() => {
     const timer = setInterval(() => { void controller.retryCleanup().catch(() => {}) }, 10_000)

@@ -53,6 +53,8 @@ export async function scanWorkspace(fileSystem, workspace, {
       }
       const entryProcessPath = fileSystem.processPath(entry.target)
       const path = displayRelative(rootProcessPath, entryProcessPath)
+      // A root scan must not merge parallel checkouts back into the project.
+      if (path === '.agents/worktrees' && !pathPrefix.startsWith(path + '/')) continue
       if (pathPrefix && path !== pathPrefix && !path.startsWith(pathPrefix + '/') && !(entry.type === 'directory' && pathPrefix.startsWith(path + '/'))) continue
       const pathInfo = await fileSystem.lstat(entry.name, { cwd: current.processPath }, signal).catch(() => undefined)
       if (pathInfo?.type === 'symlink') {

@@ -167,6 +167,19 @@ test('protect the canonical import location even after the workspace alias is re
   assert.equal(await readFile(path(moduleFile), 'utf8'), 'code')
 })
 
+test('cleanup protects both the main and additional directories of a workspace environment', async t => {
+  const { notice, path, dataDir } = await fixture(t)
+  const registry = join(dataDir, 'data/eduwork-electron/dsh/storages/workspace.json')
+  await writeFile(registry, JSON.stringify({ unit: { name: 'workspace', version: 3 }, tables: {
+    workspaces: { new: { defaultEnvironmentId: 'env' } },
+    environments: { env: { resources: ['locales', 'resources/product'].map(name => ({ kind: 'dir', path: path(name) })) } },
+  } }))
+  assert.equal((await notice(preview)).cleanup.files, 1)
+  assert.equal((await notice(confirm)).cleanup.files, 1)
+  assert.equal(await readFile(path('locales/zh-CN.pak'), 'utf8'), 'zh')
+  assert.equal(await readFile(path(moduleFile), 'utf8'), 'code')
+})
+
 test('workspace registration during the final process check aborts cleanup before removing any launcher', async t => {
   const { path, options, dataDir } = await fixture(t)
   const registry = join(dataDir, 'data/eduwork-electron/dsh/storages/workspace.json')

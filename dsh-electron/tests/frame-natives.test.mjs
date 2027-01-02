@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 import { buildFrameNatives, installFrameNatives, verifyMacCapture } from '../scripts/frame-natives.mjs'
+import { candidate040, desktop040 } from '../../scripts/dsh040/desktop-inputs.mjs'
 
 const shellBuild = process.env.EDUWORK_TEST_NATIVE_SHELL
 const runtime = process.env.EDUWORK_TEST_RUNTIME
@@ -19,6 +20,42 @@ test('the platform check rejects missing and cross-target frame builds before co
 
 test('unsupported shells do not acquire native compiler inputs', { skip: ['win32', 'darwin'].includes(process.platform) }, async () => {
   assert.equal(await buildFrameNatives({}), undefined)
+})
+
+test('0.4 frame inputs pin the shell imports, native sources and platform helpers', async () => {
+  const inputs = await load(join(candidate040, 'frame-native-inputs.json'))
+  const sources = await load(join(candidate040, 'upstream-electron.json'))
+  const tools = await load(join(candidate040, 'desktop-probe/package-lock.json'))
+  assert.equal(tools.packages[''].dependencies['node-api-headers'], tools.packages['node_modules/node-api-headers'].version)
+  const hash = /^[0-9a-f]{64}$/
+  for (const name of ['channel', 'import-cache', 'ingress', 'main', 'preload', 'presenter', 'probe', 'transfer']) {
+    assert.match(sources['apps/desktop/src/shared-texture/' + name + '.ts'], hash)
+  }
+  for (const path of ['apps/desktop/native/shared-texture/scripts/build.ts', 'apps/desktop/scripts/verify-shared-texture.mjs',
+    'packages/shared-texture/frame-forwarding/native/receiver.cc']) assert.match(inputs.sources[path], hash)
+  assert.match(inputs['@deepseek-ai/dsh-cua-windows']['win32-x64'].helper, hash)
+  for (const platform of ['darwin-arm64', 'darwin-x64']) {
+    const { helper, owner } = inputs['@deepseek-ai/dsh-cua-macos'][platform]
+    assert.match(helper, hash)
+    assert.match(owner, hash)
+  }
+})
+
+test('a 0.4 Runtime rejects a stale frame build before installing any helper', async t => {
+  const runtime = await mkdtemp(join(tmpdir(), 'eduwork-frame-version-'))
+  t.after(() => rm(runtime, { recursive: true, force: true }))
+  const name = '@deepseek-ai/dsh-app-cast'
+  const dir = join(runtime, 'node_modules', name)
+  await mkdir(dir, { recursive: true })
+  await writeFile(join(dir, 'package.json'), JSON.stringify({ name, version: desktop040.packageVersion }))
+  const platform = 'win32-x64'
+  const frameNatives = { platform, commit: desktop040.commit, inputsSHA256: '0'.repeat(64) }
+  const receipt = { dshVersion: desktop040.packageVersion, dshCommit: desktop040.commit, frameNatives }
+  const install = overrides => installFrameNatives({ platform, runtime, receipt: { ...receipt, ...overrides } })
+  await assert.rejects(install({ dshVersion: '0.3.0-rc.5' }), /shell version/)
+  await assert.rejects(install({ frameNatives: { ...frameNatives, commit: 'stale' } }), /shell commit/)
+  await assert.rejects(install({}), /Unexpected native frame inputs/)
+  await assert.rejects(readFile(join(dir, 'native')), { code: 'ENOENT' })
 })
 
 // Exercise the same staging and smoke checks as a release without modifying
@@ -63,6 +100,13 @@ test('the actual native shell connects the frame transport and includes the capt
     await writeFile(kit, JSON.stringify({ ...original, version: '0.0.0' }))
     await assert.rejects(repeat(), /Capture helper SDK|differs from the shell build/)
     await writeFile(kit, JSON.stringify(original))
+    if (process.platform === 'win32' && receipt.dshVersion === desktop040.packageVersion) {
+      const altered = join(root, 'altered')
+      await cp(join(shellBuild, 'app-cast'), join(altered, 'app-cast'), { recursive: true })
+      await writeFile(join(altered, 'app-cast', platform, 'dsh-app-cast-helper.exe'), 'tampered')
+      await rm(bin, { recursive: true })
+      await assert.rejects(installFrameNatives({ ...args, shellBuild: altered }), /Unexpected Windows CUA companion/)
+    }
     const receiver = join(addons, 'frame-forwarding.json')
     const record = await load(receiver)
     await writeFile(receiver, JSON.stringify({ ...record, capabilities: [] }))

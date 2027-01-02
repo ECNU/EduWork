@@ -12,6 +12,12 @@ import { ToolExecutionPipeline } from '@deepseek-ai/dsh-tools/pipeline'
 import { READ, REF, STILL, fingerprint, render } from './page.js'
 
 const mcp = name => `mcp__playwright-mcp__${name}`
+// In a PTC model step only run_code is a root entry. Keep the exact scoped
+// Playwright registrations visible when its SDK was assembled. Recheck each
+// dispatch so a later connection, replacement or restriction cannot grant it.
+const pageBindings = new WeakMap()
+const pageCalls = ['browser_evaluate', 'browser_navigate', 'browser_navigate_back', 'browser_tabs',
+  'browser_click', 'browser_type', 'browser_select_option', 'browser_press_key', 'browser_wait_for'].map(mcp)
 // Moving around the page asks for no permission of its own.
 export const QUIET = new Set(['scroll', 'wait'])
 // The Playwright MCP tools that only look at the page, as a screenshot does.
@@ -57,6 +63,11 @@ export const elementOf = (agent, ref) => seenBy.get(agent)?.refs[ref]
 export const pageOf = agent => seenBy.get(agent)?.url
 // The page on which each session's browser_act opened a file chooser in this turn. Between turns the user may close it or open another.
 const choosers = new Map()
+/** Element numbers and pending file choosers belong to one browser connection. */
+export function forgetPage(agent) {
+  seenBy.delete(agent)
+  choosers.delete(agent.session.id)
+}
 /** The website whose file chooser the Agent's last browser_act opened, while that is still the page it last read. */
 export const chooserSiteOf = agent => {
   const seen = choosers.get(agent.session.id)
@@ -104,7 +115,10 @@ function runner(ctx, exec) {
   const pipeline = new ToolExecutionPipeline(ctx, scoped ? {
     get(name, scope, step) {
       const entry = ctx.tools.get(name, scope)
-      return entry && (!step || step.declares(entry)) ? entry : undefined
+      if (entry) return !step || step.declares(entry) ? entry : undefined
+      if (!exec.parent || step?.agent !== scope || !pageBindings.has(step)) return
+      const binding = ctx.tools.getRegistration(name, scope)
+      return pageBindings.get(step).has(binding) ? binding : undefined
     },
   } : undefined)
   let calls = 0
@@ -215,6 +229,12 @@ export async function within(ctx, exec, work) {
 export const page = { schema: { type: 'string' }, render: (_args, value) => [{ type: 'text', text: value }] }
 
 export function registerPageTools(ctx, register = tool => ctx.tools.register(tool)) {
+  if (typeof ctx.tools.getRegistration === 'function') ctx.on('system-prompt/assemble', (_assembly, { agent, toolStep }, next) => {
+    if (agent && toolStep?.agent === agent && !pageBindings.has(toolStep) && toolStep.declarations.some(entry => entry.name === 'run_code')) {
+      pageBindings.set(toolStep, new Set(pageCalls.map(name => ctx.tools.getRegistration(name, agent)).filter(Boolean)))
+    }
+    return next()
+  })
   ctx.on('session/event', (session, event) => { if (event.type === 'turn/end') choosers.delete(session.id) })
   // A browser tool the Agent calls itself, other than one that only looks, may
   // take it to another page or tab. Until it reads again, it has no page whose

@@ -20,7 +20,8 @@ test('client exposes an additive toolbar entry and keeps retired knowledge views
     /data-knowledge-studio-details/,
     /sessions\.list\.subscribe\(\s*syncCurrentSession/,
     /surface\.enter\(\{ sessionId: current/,
-    /service\.workspaceForPath\(cwd\)/,
+    /service\.workspaceForSession\(sessionId, cwd\)/,
+    /JSON\.stringify\(\[sessionId, cwd\]\)/,
     /service\.invokeStudio\(/,
     /service\.readArtifact\(artifactId\)/,
     /service\.updateArtifactInteraction\(/,
@@ -58,6 +59,7 @@ test('client exposes an additive toolbar entry and keeps retired knowledge views
 
   assert.match(remote, /service: 'knowledgeStudio'/)
   assert.match(remote, /descriptor\('workspaceForPath'/)
+  assert.match(remote, /descriptor\('workspaceForSession'/)
   assert.doesNotMatch(remote, /descriptor\('(prepare|cancelTask|search|wiki|readWikiPage|clear)'/)
   assert.doesNotMatch(bundle, /WikiReader|WikiProgress|工作区 Wiki|wiki-plan/)
   assert.match(bundle, /shell\.overlay/)

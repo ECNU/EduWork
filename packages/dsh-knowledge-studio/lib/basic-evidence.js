@@ -20,7 +20,8 @@ export async function basicEvidence(fs, workspace, query, { signal, limit = 32, 
     const revisionHash = hash(document.text ?? JSON.stringify(parsed))
     for (const section of parsed.sections) for (const chunk of section.chunks) {
       const excerptHash = hash(chunk.content)
-      const id = hash(`${workspace.id}\0${document.path}\0${revisionHash}\0${chunk.lineStart}\0${chunk.pageStart}\0${excerptHash}`)
+      const owner = workspace.sourceDirectory ? `${workspace.id}\0${workspace.sourceDirectory}` : workspace.id
+      const id = hash(`${owner}\0${document.path}\0${revisionHash}\0${chunk.lineStart}\0${chunk.pageStart}\0${excerptHash}`)
       candidates.push({ ...chunk, path: document.path, heading: section.title,
         id: `file_${id}`, chunkId: `file_${id}`, evidenceId: `file_${id}`,
         revisionHash, excerptHash, score: countMatchingTerms(terms, document.path, section.title, chunk.content) })

@@ -61,6 +61,23 @@ test('a background page uses its conversation\'s Sidebar storage once the worksp
   assert.equal(listeners.size, 0)
 })
 
+test('same-directory 0.4 projects have stable independent storage for visible and background pages', async () => {
+  const a = { workspaceId: 'A', defaultEnvironmentId: 'env-a', path: '/same', sessionIds: ['one', 'two'] }
+  const b = { workspaceId: 'B', defaultEnvironmentId: 'env-b', path: '/same', sessionIds: ['three'] }
+  const list = { getSnapshot: () => ({ phase: 'ready', items: [a, b] }) }
+  const key = id => workspaceStorage(list, id, new AbortController().signal)
+  assert.equal(await key('one'), 'workspace:A')
+  assert.equal(await key('two'), 'workspace:A')
+  assert.equal(await key('three'), 'workspace:B')
+  a.path = '/moved'
+  assert.equal(await key('one'), 'workspace:A')
+  b.sessionIds.push('one')
+  assert.equal(await key('one'), 'session:one')
+  b.workspaceId = ''
+  assert.equal(await key('three'), 'session:three')
+  await assert.rejects(workspaceStorage(list, 'one', AbortSignal.abort()), { name: 'AbortError' })
+})
+
 test('pages follow the running entry\'s synced width on DSH 0.3, and the composed entry\'s settings on 0.2', () => {
   const observable = read => {
     const listeners = new Set()

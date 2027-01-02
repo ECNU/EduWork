@@ -2,7 +2,7 @@ import {defineTool} from '@deepseek-ai/dsh-tools'
 import {realpath} from 'node:fs/promises'
 import {assertWithinWorkspace,createMediaJobDirectory} from './media-paths.js'
 import {transcriptionInput} from './transcription.js'
-import {decideWorkspaceWrite} from './tool-permissions.js'
+import {artifactRoot,decideWorkspaceWrite} from './tool-permissions.js'
 
 export function installTranscriptionTools(ctx,service) {
   // The DSH tool boundary owns approval. The shared service never prompts again.
@@ -20,12 +20,9 @@ export function installTranscriptionTools(ctx,service) {
   ctx.tools.register(defineTool({name:'speech_transcribe',description:'Transcribe an existing workspace audio file with an explicitly selected provider from speech_transcription_providers. Returns text and optional segment times in seconds. Remote providers upload this file; no automatic provider fallback. Does not capture a microphone.',
     parameters:{input_path:{type:'string',required:true},provider:{type:'string',required:true},language:{type:'string'}},output,timeoutMs:1200000,
     async execute(args,exec) {
-      const cwd=exec.agent?.session.header.cwd
-      if(!cwd)throw new Error('Transcription requires an Agent workspace')
-      const rootLocator=await ctx.fs.resolve('.',{cwd,signal:exec.signal})
-      const root=await realpath(ctx.fs.processPath(rootLocator))
-      const current=ctx.get?.('workingDirectory')?.get(exec.agent.session)??cwd
-      const locator=await ctx.fs.resolve(args.input_path,{cwd:current,signal:exec.signal})
+      const checkout=await artifactRoot(ctx,exec)
+      const root=await realpath(checkout.path)
+      const locator=await ctx.fs.resolve(args.input_path,checkout.options)
       const input=await transcriptionInput(ctx.fs.processPath(locator))
       assertWithinWorkspace(root,input.path)
       const providers=await service.transcription.list()

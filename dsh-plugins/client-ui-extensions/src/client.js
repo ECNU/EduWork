@@ -21,7 +21,7 @@ function Extensions({ controller, configRegistry, resolveText, t, renderSlot }) 
     !state.loading && !state.rows.length && !state.error && h('p', null, t('empty')),
     ...state.rows.map(row => h('article', { key: row.name },
       h('div', { className: 'eduwork-extensions-heading' }, h('h3', null, resolveText(row.title)), h('span', null, t(row.enabled ? 'enabled' : 'disabled')),
-        h(Switch, { checked: row.enabled, label: resolveText(row.title), disabled: state.busy || state.loading || Boolean(row.readOnlyReason) || (!row.enabled && Boolean(row.error)), onChange: value => controller.setEnabled(row.name, value) })),
+        h(Switch, { checked: row.enabled, label: resolveText(row.title), disabled: state.busy || state.loading || state.error === 'loadFailed' || Boolean(row.readOnlyReason) || (!row.enabled && Boolean(row.error)), onChange: value => controller.setEnabled(row.name, value) })),
       h('p', null, resolveText(row.description)),
       h('div', { className: 'eduwork-extensions-actions' }, h('code', null, `${row.name}${row.version ? ' · ' + row.version : ''}`),
         h('a', { href: row.documentation, target: '_blank', rel: 'noreferrer' }, t('docs')),

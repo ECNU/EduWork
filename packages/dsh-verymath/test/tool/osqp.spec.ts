@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { join, resolve } from 'node:path'
+import { apply } from '../../src/tool/index.ts'
 
 // Regression tests for the osqp tool-layer JSON shape handling (E2E-found bugs):
 // upstream check_osqp_environment.py --json returns packages as an OBJECT keyed
@@ -41,4 +43,36 @@ describe('osqp upstream JSON shape contract', () => {
     const canonical = upstreamStatus.classification ?? upstreamStatus.reported ?? 'unknown'
     expect(canonical).toBe('solved')
   })
+})
+
+it('resolves OSQP input and output together in the active checkout, including after switching back', async () => {
+  const project = resolve('project')
+  const checkout = join(project, '.agents', 'worktrees', 'child')
+  const session = { header: { cwd: project } }
+  const exec = { agent: { session }, signal: new AbortController().signal }
+  const paths: string[] = []
+  let active = checkout
+  const directories = { get: (current: unknown) => { expect(current).toBe(session); return active } }
+  type Tool = { name: string, execute(args: unknown, execution: unknown): Promise<unknown> }
+  const tools = new Map<string, Tool>()
+  apply({
+    tools: { register: (tool: Tool) => tools.set(tool.name, tool) },
+    get: (name: string) => name === 'workingDirectory' ? directories : undefined,
+    fs: {
+      resolve: async (path: string) => path,
+      processPath: (path: string) => path,
+      writeText: async (path: string) => { paths.push(path) },
+    },
+    verymath: {
+      resolvePython: async () => { active = project; return 'python' },
+      runPythonCommand: async (_python: string, args: string[]) => {
+        paths.push(args[1]!)
+        return { exitCode: 0, stdout: '{}' }
+      },
+    },
+  } as never)
+  const run = () => tools.get('verymath_osqp_solve')!.execute({ problem: 'input.json', output: 'result.json' }, exec)
+  await run()
+  await run()
+  expect(paths).toEqual([join(checkout, 'input.json'), join(checkout, 'result.json'), join(project, 'input.json'), join(project, 'result.json')])
 })

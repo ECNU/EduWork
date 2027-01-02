@@ -616,11 +616,8 @@ export function registerHttp(ctx: HttpContext, connection: ConnectionLike | unde
       const rows = await probeEnvironment(ctx)
       const ready = rows.filter(row => row.state === 'ready').length
       // Machine-level probes must also work before a workspace is selected.
-      const workspaces = ctx.workspaces?.()
-      const selected = safeUrl(request)?.searchParams.get('workspace')
-      const workspace = workspaces ? (workspaces.find(row => row.id === selected) ?? (workspaces.length === 1 ? workspaces[0] : undefined))?.path ?? '' : (
-        (() => { const resolved = requireWorkspace(request); return 'workspace' in resolved ? resolved.workspace : '' })()
-      )
+      const resolved = requireWorkspace(request)
+      const workspace = 'workspace' in resolved ? resolved.workspace : ''
       return json({ rows, ready, total: rows.length, workspace })
     }),
   })

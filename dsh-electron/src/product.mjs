@@ -21,6 +21,8 @@ import { productRuntimeRelativePath } from './runtime-layout.mjs'
 import { warmStartupFiles } from './startup-files.mjs'
 import { openConfigurationFile } from './configuration-files.mjs'
 import { desktopPaths, sameExecutable } from './desktop-paths.mjs'
+import { readUpgradeState } from './upgrade-recovery.mjs'
+import { desktopUpgradeBlock, legacyDesktopEngine } from './upgrade-preflight.mjs'
 import { firstRunPending, firstRunPendingSync, firstRunDialogs, resolveFirstRunData } from './first-run.mjs'
 import { importOwnerExited, importPortableData, inspectPortableSource, windowsSourceProcessLister } from './portable-import.mjs'
 import { bootstrapKey, markBootstrapProfile, reclaimBootstrapPaths, removeBootstrapLock, removeBootstrapProfile } from './bootstrap-profile.mjs'
@@ -206,8 +208,9 @@ const activationWindows = () => [
   ...BrowserWindow.getAllWindows().filter(window => window !== mainWindow && !desktopPet?.owns(window)),
 ]
 export const showDesktop = () => showDesktopWindows(activationWindows())
-let pendingInstalledMigration, earlyPortableRedirect, firstRunInProgress = false
+let pendingInstalledMigration, earlyPortableRedirect, upgradeBlock, firstRunInProgress = false
 const readPortableRedirect = () => portableRedirectGate({ root: paths.root, settings,
+  isolateInvalid: legacyDesktopEngine(),
   localAppData: process.env.LOCALAPPDATA, testRoot: process.env.EDUWORK_DESKTOP_TEST_DATA_ROOT })
 export function configureEduworkPaths() {
   const appRoot = app.getAppPath()
@@ -231,15 +234,20 @@ export function configureEduworkPaths() {
     void desktopExit.request()
   })
   pendingInstalledMigration = installedMigrationIntent({ dataLayout: settings.dataLayout,
+    isolateInvalid: legacyDesktopEngine(),
     localAppData: process.env.LOCALAPPDATA, testRoot: process.env.EDUWORK_DESKTOP_TEST_DATA_ROOT, distribution: settings.distribution })
   if (pendingInstalledMigration && process.argv.includes('--updated')) {
     pendingInstalledMigration.approval = process.env.EDUWORK_APPROVED_MIGRATION_SHA256
   }
   delete process.env.EDUWORK_APPROVED_MIGRATION_SHA256
   earlyPortableRedirect = readPortableRedirect()
-  if (pendingInstalledMigration || earlyPortableRedirect || firstRunPendingSync({ userRoot: paths.userRoot, dataLayout: settings.dataLayout })) {
-    return activateBootstrapPaths()
-  }
+  // Check even an apparently empty target before the first-run chooser.
+  upgradeBlock = desktopUpgradeBlock({ paths, distribution: settings.distribution, argv: process.argv,
+    readUpgradeState: options => readUpgradeState(options),
+    migrationPending: !!(pendingInstalledMigration || earlyPortableRedirect),
+    testRoot: process.env.EDUWORK_DESKTOP_TEST_DATA_ROOT })
+  if (upgradeBlock || pendingInstalledMigration || earlyPortableRedirect ||
+    firstRunPendingSync({ userRoot: paths.userRoot, dataLayout: settings.dataLayout })) return activateBootstrapPaths()
   activateEduworkPaths()
 }
 
@@ -261,6 +269,7 @@ function activateBootstrapPaths() {
   reclaimBootstrapPaths({ temp, distribution, userDataKey: key, currentProfile: profile, activeLockPath: lockPath, isPidExited: importOwnerExited })
   app.setPath('userData', profile)
   app.setAppLogsPath(join(profile, 'logs'))
+  if (upgradeBlock) paths.logs = join(profile, 'logs')
   return locked
 }
 const installedMigrationNotice = () => desktopMigrationNotice({ settings, paths,
@@ -298,7 +307,9 @@ async function locateRegisteredInstalled({ allowCorrupt = false } = {}) {
 }
 
 export async function resolvePortableRedirect() {
+  if (upgradeBlock) return 'normal' // Show the stop reason in chooseInstalledData.
   const gate = readPortableRedirect()
+  if (gate && !legacyDesktopEngine()) return 'exit'
   if (!gate) return earlyPortableRedirect ? 'relaunch' : 'normal'
   if (!earlyPortableRedirect && gate.intent) {
     desktopHostLog('[portable migration] Exiting duplicate portable startup during migration\n')
@@ -357,6 +368,14 @@ export async function resolveInstalledFirstRun() {
   finally { firstRunInProgress = false }
 }
 async function chooseInstalledData(useProgress) {
+  if (upgradeBlock) {
+    // Exit before the old helper's health timeout. No profile handoff or
+    // ready acknowledgement is safe on this path.
+    if (process.argv.includes('--update-health-file')) return { action: 'cancel' }
+    await dialog.showMessageBox({ type: 'warning', title: '启动已暂停', message: upgradeBlock,
+      buttons: ['退出'], defaultId: 0, cancelId: 0, noLink: true })
+    return { action: 'cancel' }
+  }
   if (pendingInstalledMigration) {
     return resolveInstalledMigration({ ...pendingInstalledMigration, useProgress,
       targetRoot: paths.userRoot, version: settings.productVersion,
@@ -364,6 +383,16 @@ async function chooseInstalledData(useProgress) {
       createTarget: () => mkdir(paths.userData, { recursive: true }), finish: finishPortableImport })
   }
   if (!await firstRunPending({ userRoot: paths.userRoot, dataLayout: settings.dataLayout })) return { action: 'reuse' }
+  if (!legacyDesktopEngine()) {
+    const { response } = await dialog.showMessageBox({ type: 'question', title: '全新开始',
+      message: '当前测试版仅支持全新开始，暂不导入旧版数据。',
+      buttons: ['全新开始', '退出'], defaultId: 1, cancelId: 1, noLink: true })
+    if (response !== 0 || !await firstRunPending({ userRoot: paths.userRoot, dataLayout: settings.dataLayout }) ||
+      desktopUpgradeBlock({ paths, distribution: settings.distribution, argv: process.argv, readUpgradeState,
+        testRoot: process.env.EDUWORK_DESKTOP_TEST_DATA_ROOT })) return { action: 'cancel' }
+    mkdirSync(paths.userData, { recursive: true })
+    return { action: 'fresh' }
+  }
   const suggestedSource = await portableSourceSuggestion({ localAppData: process.env.LOCALAPPDATA,
     distribution: settings.distribution, validate: root => inspectPortableSource({ sourceRoot: root, distribution: settings.distribution }) })
   const { action, receipt } = await resolveFirstRunData({

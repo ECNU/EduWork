@@ -5,7 +5,7 @@ import { readPublishedPackageLocks, verifyDependencyOverlay, publishedPackageFil
 import { finalizeWindowsPlugins } from '../../dsh-electron/scripts/assemble-windows.mjs'
 import { pruneRuntimeFiles } from '../lib/runtime-file-policy.mjs'
 import { checkDevelopmentPlugins, verifyInstalledPlugins, windowsPluginFiles } from './product-inputs.mjs'
-import { checkLock, pluginPlan } from './prepare-plugins.mjs'
+import { checkLock, copyStagedPin, pluginPlan, stagedPin } from './prepare-plugins.mjs'
 import { packages, productPackages } from '../packages/catalog.mjs'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
@@ -40,6 +40,63 @@ test('desktop production pins follow the plugin build locks without installing p
     ...pin, resolved: 'https://registry.npmjs.org/@eduwork/dsh-calendar/-/dsh-calendar-' + pin.version + '.tgz',
   }
   assert.throws(() => checkLock(manifest, lock, dependencies), /Unexpected production package/)
+})
+
+test('only the two academic calendar dependencies may use the exact published locks', async () => {
+  const { nested } = await pluginPlan()
+  assert.deepEqual(nested.map(({ parent, name, version }) => [parent, name, version]), [
+    ['@eduwork/dsh-academic-calendar', '@eduwork/dsh-calendar', '0.1.4'],
+    ['@eduwork/dsh-academic-calendar', '@eduwork/dsh-calendar-subscriptions', '0.1.4'],
+  ])
+  const root = fileURLToPath(new URL('../../packages/dsh-academic-calendar', import.meta.url))
+  const manifest = await read(join(root, 'package.json'))
+  const lock = await read(join(root, 'package-lock.json'))
+  const published = await read(join(candidate, 'source-probe/package-lock.json'))
+  const name = '@eduwork/dsh-calendar-subscriptions'
+  const check = (pkg = manifest, source = manifest.version) => stagedPin(pkg, name, source, lock, published)
+  assert.deepEqual(check(), nested.at(-1))
+  assert.throws(() => check({ ...manifest, name: '@eduwork/dsh-auto-approval' }))
+  assert.throws(() => check(manifest, '0.1.5'))
+  assert.throws(() => check({ ...manifest, dependencies: { [name]: '0.1.4' } }), /Nested dependency/)
+  const key = 'node_modules/' + name
+  const original = lock.packages[key]
+  for (const change of [{ version: '0.1.3' }, { link: true }, { integrity: 'sha512-bad' }, { resolved: 'file:../local' }]) {
+    lock.packages[key] = { ...original, ...change }
+    assert.throws(() => check(), /Different published pin/)
+  }
+  lock.packages[key] = original
+  lock.packages[key + '/node_modules/@eduwork/dsh-calendar'] = { version: '0.1.3' }
+  assert.throws(() => check(), /Unexpected nested dependency/)
+})
+
+test('staged plugins resolve from their own build, including the indirect calendar dependency', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'eduwork-staged-'))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const build = join(root, 'build')
+  const modules = join(root, 'desktop/node_modules')
+  const parent = join(modules, '@eduwork/dsh-academic-calendar')
+  const { nested } = await pluginPlan()
+  for (const pin of nested.filter(p => p.parent === '@eduwork/dsh-academic-calendar')) {
+    const { name, version } = pin
+    const local = join(build, 'node_modules', name)
+    await mkdir(local, { recursive: true })
+    await mkdir(join(modules, name), { recursive: true })
+    const dev = JSON.stringify({ name, version: '0.1.5-dev.20270102.1' })
+    await writeFile(join(modules, name, 'package.json'), dev)
+    await writeFile(join(local, 'package.json'), dev)
+    await assert.rejects(copyStagedPin(build, parent, pin), { code: 'ERR_ASSERTION' })
+    await writeFile(join(local, 'package.json'), JSON.stringify({ name, version }))
+    if (name === '@eduwork/dsh-calendar-subscriptions') {
+      const shadow = join(local, 'node_modules/@eduwork/dsh-calendar')
+      await mkdir(shadow, { recursive: true })
+      await writeFile(join(shadow, 'package.json'), '{"version":"0.1.3"}')
+    }
+    await copyStagedPin(build, parent, pin)
+    assert.equal(createRequire(join(parent, 'index.js'))(name + '/package.json').version, version)
+    assert.equal((await read(join(modules, name, 'package.json'))).version, '0.1.5-dev.20270102.1')
+  }
+  const fromSubscription = createRequire(join(parent, 'node_modules/@eduwork/dsh-calendar-subscriptions/index.js'))
+  assert.equal(fromSubscription('@eduwork/dsh-calendar/package.json').version, '0.1.4')
 })
 
 test('published desktop plugins have exact registry pins and no conflicting Runtime overlays', async () => {
