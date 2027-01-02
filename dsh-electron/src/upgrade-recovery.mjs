@@ -5,7 +5,7 @@ import { basename, dirname, join, resolve, sep } from 'node:path'
 import { assertNoLinks, copyBytes, copyPlan, exists, publishVerifiedCopy, requiredSpace, sourceEntry } from './migration-files.mjs'
 import { atomicJSON, checkDesktopHomeOwner } from '../../dsh-host/product-profile.mjs'
 import { readMigrationJSON } from './first-run-migration-intent.mjs'
-import { assertRetirableStorage } from './upgrade-preflight.mjs'
+import { assertRetirableStorage, upgradedEmptyWorkspace } from './upgrade-preflight.mjs'
 
 const digest = value => createHash('sha256').update(JSON.stringify(value)).digest('hex')
 const generationId = (key, parent, hash) => digest([key, parent, hash]).slice(0, 16)
@@ -231,6 +231,19 @@ export async function beginUpgrade(options) {
   }
   await offline(options)
   await writeFile(started, saved.hash, { flag: 'wx', mode: 0o600, flush: true })
+  // Only this protected, offline handoff may complete an empty registry.
+  // A failed write leaves the started marker and the original v2 backup.
+  if (options.dshVersion === '0.4.0-rc.2') {
+    await offline(options)
+    const workspace = liveStorage(state, 'workspace')
+    const empty = upgradedEmptyWorkspace(workspace)
+    if (empty) {
+      if (digest(workspace) !== digest(readMigrationJSON(join(saved.backup, 'dsh/storages/workspace.json')))) {
+        throw Error('旧版工作区已变化，请保留副本并检查恢复选项。')
+      }
+      await atomicJSON(join(state.live['dsh/storages'], 'workspace.json'), empty, 0o600)
+    }
+  }
   // Only this launch can acknowledge readiness, from desktopReady after Host startup.
   return async () => {
     const current = locations(options)

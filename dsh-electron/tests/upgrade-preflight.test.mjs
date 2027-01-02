@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameS
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { runInNewContext } from 'node:vm'
-import { desktopUpgradeBlock } from '../src/upgrade-preflight.mjs'
+import { assertRetirableStorage, assertUpgradeReady, desktopUpgradeBlock, upgradedEmptyWorkspace } from '../src/upgrade-preflight.mjs'
 import { desktopPaths } from '../src/desktop-paths.mjs'
 import * as recovery from '../src/upgrade-recovery.mjs'
 import { desktopUpgradeSession } from '../src/upgrade-session.mjs'
@@ -125,7 +125,123 @@ test('same-directory environments remain independent and a v3 envelope cannot hi
   }
 })
 
+test('only a normal restart may hand a single well-formed workspace interruption to rc.2', t => {
+  const { current, paths, storage, root, put, block, history } = fixture(t)
+  current()
+  const file = join(storage, 'workspace.json')
+  const time = { createdAt: '2026-10-01', updatedAt: '2026-10-01' }
+  const env = { ...time, resources: [{ kind: 'dir', path: root }] }
+  const row = { ...time, title: 'one', sessionIds: [], defaultEnvironmentId: 'env' }
+  const data = JSON.parse(readFileSync(file))
+  data.global.workspaceIds = ['w']
+  data.tables.workspaces.w = row
+  data.tables.environments.env = env
+  for (const operation of ['create', 'delete']) {
+    delete data.tables.environments.other
+    delete data.tables.workspaces.pending
+    data.global.pendingMutation = { operation, workspaceId: 'pending' }
+    for (const moment of ['marker', 'environment', 'row']) {
+      if (moment === 'environment') data.tables.environments.other = env
+      if (moment === 'row') data.tables.workspaces.pending = { ...row, defaultEnvironmentId: 'other' }
+      put(file, data)
+      assert.equal(block(), undefined)
+      assert.deepEqual(JSON.parse(readFileSync(file)), data)
+      assert.throws(() => assertRetirableStorage(storage), /已保留旧版副本/)
+    }
+  }
+  for (const change of [
+    d => { d.global.pendingMutation.operation = 'rename' },
+    d => { d.global.pendingMutation.workspaceId = 'w' },
+    d => { d.global.pendingMutation.workspaceId = 'unknown' },
+    d => { d.tables.environments.extra = env },
+    d => { delete d.tables.environments.other },
+    d => { d.tables.workspaces.pending.defaultEnvironmentId = 'env' },
+    d => { d.tables.workspaces.pending.path = root },
+    d => { delete d.tables.workspaces.pending; d.tables.environments.other = {} },
+    d => { d.global.pendingMutation.operation = 'create'; d.tables.workspaces.pending.sessionIds.push('a') },
+  ]) {
+    const broken = structuredClone(data)
+    change(broken)
+    put(file, broken)
+    assert.match(block(), /无法确认/)
+  }
+  put(file, data)
+  put(join(history, 'current.json'), 'synthetic')
+  assert.throws(() => assertUpgradeReady({ paths, distribution, dshVersion, readUpgradeState: () => 'started' }), /保留副本/)
+  const check = () => block({ readUpgradeState: () => 'ready' })
+  assert.equal(check(), undefined)
+  const target = { kind: 'new', create: { destination: { kind: 'workspace', workspaceId: 'pending' } } }
+  put(join(storage, 'schedule.json'), {
+    unit: { name: 'schedule', version: 3 }, tables: { tasks: { t: { record: { id: 't' }, target } } },
+  })
+  assert.match(check(), /无法确认/)
+})
+
+const emptyV2 = {
+  unit: { name: 'workspace', version: 2 },
+  global: { initialized: true, workspaceIds: [], defaultWorkspaceId: 'removed', pinnedSessionIds: ['a'] },
+  tables: { workspaces: {} },
+}
+
+test('a v2 table with unfinished work, residual rows or invalid flags must never be stamped v3', () => {
+  for (const change of [
+    d => { d.global.initialized = false },
+    d => { d.global.pendingMutation = { operation: 'delete', workspaceId: 'removed' } },
+    d => { d.global.archivedSessionIds = ['a'] },
+    d => { d.global.workspaceIds = ['w'] },
+    d => { d.tables.environments = {} },
+    d => { d.tables.workspaces.w = { path: 'old' } },
+    d => { delete d.tables.workspaces },
+  ]) {
+    const data = structuredClone(emptyV2)
+    change(data)
+    assert.equal(upgradedEmptyWorkspace(data), undefined)
+  }
+})
+
+test('losing the offline handoff before the empty v2 write preserves the original and rollback', async t => {
+  const { paths, storage, current, put } = fixture(t)
+  current()
+  const file = join(storage, 'workspace.json')
+  put(file, emptyV2)
+  const options = { paths, distribution, recovery, dshVersion, isOffline: () => true }
+  const { backup } = await desktopUpgradeSession(options).protect(() => true)
+  const interrupted = desktopUpgradeSession({
+    ...options, isOffline: () => recovery.readUpgradeState(options) !== 'started',
+  })
+  await assert.rejects(interrupted.begin(), /退出/)
+  assert.deepEqual(JSON.parse(readFileSync(file)), emptyV2)
+  assert.deepEqual(JSON.parse(readFileSync(join(backup, 'dsh/storages/workspace.json'))), emptyV2)
+  await desktopUpgradeSession(options).restore(() => true)
+  assert.equal(recovery.readUpgradeState(options), 'restored')
+})
+
 for (const layout of ['installed', 'portable']) {
+  test(`${layout} upgrades an initialized empty v2 only after protection and can restore it`, async t => {
+    const { paths, storage, start, put, current, block } = fixture(t, 'win32', layout)
+    current()
+    const file = join(storage, 'workspace.json')
+    put(file, emptyV2)
+    put(start, { shell: 'electron', dshVersion: '0.3.0-rc.5' })
+    const check = () => block({ readUpgradeState: recovery.readUpgradeState })
+    const open = () => desktopUpgradeSession({ paths, distribution, isOffline: () => true, recovery, dshVersion })
+    const original = readFileSync(file, 'utf8')
+    assert.match(check(), /旧版/)
+    const { backup } = await open().protect(() => true)
+    assert.equal(readFileSync(file, 'utf8'), original)
+    const ready = await open().begin()
+    assert.deepEqual(JSON.parse(readFileSync(file)), {
+      ...emptyV2, unit: { name: 'workspace', version: 3 }, tables: { workspaces: {}, environments: {} },
+    })
+    assert.equal(readFileSync(join(backup, 'dsh/storages/workspace.json'), 'utf8'), original)
+    assert.match(check(), /升级未完成/)
+    put(start, { shell: 'electron', dshVersion })
+    assert.equal(await ready(() => true), true)
+    assert.equal(check(), undefined)
+    await open().restore(() => true)
+    assert.equal(readFileSync(file, 'utf8'), original)
+  })
+
   test(`ready ${layout} upgrades check task targets independently of the schedule table version`, t => {
     const { current, storage, put, block, root, history } = fixture(t, 'win32', layout)
     current()
