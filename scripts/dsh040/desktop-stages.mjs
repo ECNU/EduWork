@@ -6,6 +6,7 @@ import { createRequire } from 'node:module'
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { parseArgs } from 'node:util'
 import { desktopVersion } from '../desktop-build-plan.mjs'
+import { pinnedDshInputs } from '../pinned-dsh-contract.mjs'
 import { nodeBundledCli, runBundledCli, runNode, sha256File, writeJSON } from '../lib/build-util.mjs'
 import { assertPinnedNodeVersion } from '../lib/node-runtime-contract.mjs'
 import { runPipeline, stage, Workspace } from '../lib/stage-runner.mjs'
@@ -151,12 +152,10 @@ export async function runDesktopStages040({ workspace, dependencies, upstream, v
   const stages = desktopStages040({ ...paths, version })
   assertPinnedNodeVersion()
   assert(await nodeBundledCli('npm'), 'Use the complete pinned Node distribution with npm')
-  const { lock } = await readInputs()
-  const { desktop040, verifyDesktopRuntime040 } = await import('./desktop-inputs.mjs')
-  assert.equal(lock.packageVersion, version040)
-  assert.equal(lock.commit, desktop040.commit)
-  assert.equal(lock.runtime.npm.packageLockSHA256, desktop040.packageLockSHA256)
-  assert.equal(lock.runtime.npm.appBootSHA256, desktop040.appBootSHA256)
+  const { plan, lock, verifyReceipt } = await pinnedDshInputs({ version, dshVersion: version040 })
+  const { verifyDesktopRuntime040 } = await import('./desktop-inputs.mjs')
+  assert.equal(plan.candidate, await realpath(candidate))
+  assert.deepEqual(lock, (await readInputs()).lock)
   if (!sourceServices) {
     const shared = await json(join(paths.dependencies, 'node_modules/@eduwork/dsh-artifact-services/package.json'))
     const source = await json(join(core, 'packages/dsh-knowledge-studio/packages/artifact-services/package.json'))
@@ -169,9 +168,9 @@ export async function runDesktopStages040({ workspace, dependencies, upstream, v
   await mkdir(paths.root)
   await ws.enter()
   const { executed } = await runPipeline(ws)
-  await verifyRuntime(ws.resolvePath('web-runtime'))
+  verifyReceipt(await verifyRuntime(ws.resolvePath('web-runtime')))
   const runtime = await verifyDesktopRuntime040(ws.resolvePath('runtime'))
-  assert.equal(runtime.compatibilityPatches.length, 2)
+  verifyReceipt(runtime)
   if (upstream) {
     const shell = await json(ws.resolvePath('shell/source-receipt.json'))
     assert.equal(shell.developmentOnly, true)

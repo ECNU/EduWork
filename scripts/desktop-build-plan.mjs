@@ -45,16 +45,35 @@ export function validateBuildRequest({ version, publish, notesApproved, releaseN
   return identity
 }
 
-export async function desktopBuildPlan({ core, edition = core, version, includeLegacyValidation = true }) {
+export async function desktopBuildPlan({ core, edition = core, version, includeLegacyValidation = true, dshVersion }) {
   core = await realpath(core); edition = await realpath(edition)
   const recipe = await read(await inside(core, 'config/desktop-build.json'))
   assert.equal(recipe.schemaVersion, 1)
   assert.equal(recipe.runtimeMode, 'source', 'Unsupported build recipe; do not silently select another runtime')
-  const sourceLock = await inside(core, recipe.sourceLock), lock = await read(sourceLock)
+  const identity = desktopVersion(version)
+  let override
+  // Product versions alone never switch the Runtime or opt a distribution into a trial.
+  if (dshVersion !== undefined) {
+    const { desktop040 } = await import('./dsh040/desktop-inputs.mjs')
+    assert.equal(dshVersion, desktop040.packageVersion, 'Unknown desktop Runtime override')
+    assert.equal(core, edition, 'The 0.4 input check is public-only')
+    assert.match(version, /-dev\./, 'The 0.4 input check requires a development version')
+    override = desktop040
+    identity.developmentOnly = true
+    identity.automaticUpdates = false
+  }
+  const sourceLock = await inside(core, override ? `third_party/dsh/candidate-v${override.packageVersion}/LOCK.json` : recipe.sourceLock)
+  const lock = await read(sourceLock)
+  if (override) {
+    assert.equal(lock.packageVersion, override.packageVersion)
+    assert.equal(lock.commit, override.commit, 'Unexpected 0.4 source')
+    assert.equal(lock.runtime.npm.packageLockSHA256, override.packageLockSHA256)
+    assert.equal(lock.runtime.npm.appBootSHA256, override.appBootSHA256)
+  }
   assert.equal(lock.repository, 'https://github.com/deepseek-ai/deepseek-harness.git')
   assert.match(lock.commit, /^[a-f0-9]{40}$/)
   versionParts(lock.packageVersion)
-  const plan = { schemaVersion: 1, ...desktopVersion(version), core, edition, sourceLock,
+  const plan = { schemaVersion: 1, ...identity, core, edition, sourceLock,
     candidate: dirname(sourceLock), upstreamRepository: lock.repository, upstreamCommit: lock.commit,
     dshVersion: lock.packageVersion, publisherDescriptors: null, verifyPublisherBootstrap: false,
     validationScript: null }
@@ -98,9 +117,12 @@ export function desktopCacheInputPaths(plan) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
-  const { values } = parseArgs({ options: { ...Object.fromEntries(['core', 'edition', 'version'].map(key => [key, { type: 'string' }])), identity: { type: 'boolean' } } })
+  const { values } = parseArgs({ options: { ...Object.fromEntries(['core', 'edition', 'version', 'dsh-version'].map(key => [key, { type: 'string' }])), identity: { type: 'boolean' } } })
   const env = process.env
+  if (values['dsh-version'] !== undefined) {
+    assert(!values.identity && env.PUBLISH_RELEASE !== 'true', 'An input check cannot supply a release identity')
+  }
   validateBuildRequest({ version: values.version, publish: env.PUBLISH_RELEASE === 'true', notesApproved: env.RELEASE_NOTES_APPROVED === 'true',
     releaseNotes: env.RELEASE_NOTES, platform: env.SELECTED_PLATFORMS || 'both', ref: env.GITHUB_REF })
-  console.log(JSON.stringify(values.identity ? desktopVersion(values.version) : await desktopBuildPlan(values)))
+  console.log(JSON.stringify(values.identity ? desktopVersion(values.version) : await desktopBuildPlan({ ...values, dshVersion: values['dsh-version'] })))
 }

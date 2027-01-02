@@ -6,6 +6,7 @@ import { createRequire } from 'node:module'
 import { pathToFileURL } from 'node:url'
 import test from 'node:test'
 import { prepareProductProfile } from '../product-profile.mjs'
+import lock040 from '../../third_party/dsh/candidate-v0.4.0-rc.2/LOCK.json' with { type: 'json' }
 
 async function fixture(t) {
   const root = await mkdtemp(join(tmpdir(), 'eduwork-desktop-profile-'))
@@ -387,7 +388,10 @@ test('an organization relay for remote access reaches the plugin its npm bundle 
   assert.deepEqual(await rows({}), [])
 })
 
-test('asar-dsh layout resolves runtime under app.asar/dsh for native profiles and rejects legacy profiles', async t => {
+for (const engine of [
+  { dshVersion: '0.3.0-rc.5', dshCommit: '42235f1263a2e7bd2e07617d27f498dcbb77a261' },
+  { dshVersion: lock040.packageVersion, dshCommit: lock040.commit, packageLockSHA256: lock040.runtime.npm.packageLockSHA256 },
+]) test(`asar-dsh layout resolves private media and directory outlets for ${engine.dshVersion} and rejects legacy profiles`, async t => {
   const root = await mkdtemp(join(tmpdir(), 'eduwork-asar-profile-'))
   t.after(() => rm(root, { recursive: true, force: true }))
   const product = join(root, 'product'), home = join(root, 'home')
@@ -402,14 +406,17 @@ test('asar-dsh layout resolves runtime under app.asar/dsh for native profiles an
     kind: 'eduwork-web',
     version: '0.5.0-dev.20261226.1',
     distribution: 'eduwork',
-    dshVersion: '0.3.0-rc.5',
-    dshCommit: '42235f1263a2e7bd2e07617d27f498dcbb77a261',
+    ...engine,
     runtimeLayout: 'asar-dsh',
     published: false,
     pluginMode: 'npm',
     runtimeMode: 'npm',
     pluginInstallLockSHA256: 'a'.repeat(64),
-    externalPackages: [{ name: '@eduwork/test', source: 'npm' }],
+    desktopHost: { upstreamCommit: engine.dshCommit, protocolVersion: 4, files: { 'desktop-host/lib/index.js': 'b'.repeat(64) } },
+    externalPackages: [{ name: '@eduwork/dsh-fixture', version: '0.1.0', source: 'npm', publicationStatus: 'published', manifestSHA256: 'f'.repeat(64),
+      installedFilesSHA256: 'e'.repeat(64), tarballSHA256: 'd'.repeat(64), commit: 'c'.repeat(40),
+      npm: { integrity: 'sha512-' + Buffer.alloc(64).toString('base64') } }],
+    publishedPackageFiles: { '@eduwork/dsh-fixture': { 'package.json': 'f'.repeat(64) } },
     automaticUpdates: true,
     sourceRelease: false,
     sourceAlpha: true,
