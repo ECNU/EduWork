@@ -17,7 +17,7 @@ import {
   redactSensitive,
 } from './core.js'
 import { memoryDomain } from './spec.js'
-import { historyAccess, historyGuard, legacyDirectory, projectOf, searchWorkspace, sharedDirectories, visibleRecord } from './workspace.js'
+import { historyAccess, historyGuard, legacyDirectory, projectOf, searchWorkspace, sharedDirectories, sideBoundary, visibleRecord } from './workspace.js'
 import { readMemoryContext, memoryMessageSource } from './session-context.js'
 
 export const name = 'memory-native'
@@ -82,7 +82,7 @@ function toolOutput(title, value) {
 }
 
 function effectivePolicy(core, agent) {
-  return core.effectivePolicy(sessionIdOf(agent))
+  return { ...core.effectivePolicy(sessionIdOf(agent)), ...sideBoundary(agent) }
 }
 
 function renderCommandStatus(policy, stats) {
@@ -164,7 +164,8 @@ function createTools(corePromise, ctx) {
       const core = await corePromise
       const policy = effectivePolicy(core, exec.agent)
       if (!policy.use) throw new MemoryPolicyError('USE_DISABLED', '当前对话未启用本地 Memory。')
-      const page = await core.recall({ query: args.query, project: projectOf(ctx, exec.agent), limit: args.limit, touch: true })
+      const page = await core.recall({ query: args.query, project: projectOf(ctx, exec.agent), limit: args.limit,
+        touch: true, permitsRecord: policy.permitsRecord })
       return { ...page, results: page.results.map(record => visibleRecord(ctx, core, exec.agent, record)) }
     },
   })
@@ -183,7 +184,8 @@ function createTools(corePromise, ctx) {
       const policy = effectivePolicy(core, exec.agent)
       if (!policy.enabled) throw new MemoryPolicyError('MEMORY_DISABLED', '本地 Memory 当前已关闭。')
       const record = core.get(args.id)
-      if (!record || (record.scope === 'project' && record.project !== projectOf(ctx, exec.agent))) return { id: args.id, deleted: false }
+      if (!record || policy.permitsRecord?.(record) === false
+        || (record.scope === 'project' && record.project !== projectOf(ctx, exec.agent))) return { id: args.id, deleted: false }
       if (record.importance === 3 && args.confirm_protected !== true) {
         throw new MemoryPolicyError('CONFIRM_PROTECTED', '删除关键 Memory 前需要 confirm_protected=true。')
       }
@@ -232,7 +234,8 @@ function createTools(corePromise, ctx) {
         }
         throw error
       }
-      const hits = page.items.filter(hit => String(hit.header.id) !== currentId).slice(0, limit)
+      const hits = page.items.filter(hit => String(hit.header.id) !== currentId
+        && policy.permitsSession?.(String(hit.header.id)) !== false).slice(0, limit)
       const titles = titleMap(await sessionQuery.readTitleSnapshots(hits.map(hit => hit.header.id), exec.signal))
       return {
         query,
@@ -277,6 +280,9 @@ function createTools(corePromise, ctx) {
       const seq = Number(args.event_seq)
       if (!Number.isSafeInteger(seq) || seq < 0) throw new MemoryPolicyError('PRIOR_CHAT_INVALID_SEQ', 'event_seq 必须是非负整数。')
       const access = sharedDirectories(ctx) ? historyAccess(ctx, core, exec.agent) : null
+      if (!access && policy.permitsSession?.(sessionId) === false) {
+        throw new MemoryPolicyError('PRIOR_CHAT_UNAVAILABLE', '侧聊不能读取父会话或其他侧聊的历史记录。')
+      }
       access?.authorize(sessionId)
       const [window, titleSnapshot] = await Promise.all([
         sessionQuery.readEvent({ sessionId, seq, before: 4, after: 6 }, exec.signal),
@@ -353,7 +359,8 @@ export class LocalMemoryService extends TypertRemoteService {
       if (!policy.use) return decision
       const query = queryFromMessages(messages)
       if (query === '') return decision
-      const recalled = await core.recall({ query, project: projectOf(ctx, agent), limit: 5, touch: true })
+      const recalled = await core.recall({ query, project: projectOf(ctx, agent), limit: 5,
+        touch: true, permitsRecord: policy.permitsRecord })
       if (recalled.results.length === 0) return decision
       const payload = recalled.results.map(record => ({
         id: record.id,

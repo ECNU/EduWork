@@ -23,7 +23,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
 
 const MAX_CONTENT_CHARS = 2_000
 const MAX_TAGS = 16
-const MAX_SOURCES = 12
+export const MAX_SOURCES = 12
 const DUPLICATE_SIMILARITY = 0.82
 const SUPPRESSION_SIMILARITY = 0.9
 
@@ -330,6 +330,7 @@ export class MemoryCore {
     let duplicate
     let bestSimilarity = 0
     for (const pair of candidates) {
+      if (policy.permitsRecord?.(pair[1]) === false) continue
       const similarity = tokenSimilarity(pair[1].content, content)
       if (similarity > bestSimilarity) {
         duplicate = pair
@@ -459,12 +460,13 @@ export class MemoryCore {
     return { updated: true, record: clone(restored) }
   }
 
-  async recall({ query, project, limit = 5, touch = false } = {}) {
+  async recall({ query, project, limit = 5, touch = false, permitsRecord } = {}) {
     const text = boundedString(query, 2_000)
     if (text === '') return { query: '', results: [] }
     const now = Date.now()
     const matching = [...this.records.entries()]
       .filter(([, record]) => record.scope === 'user' || (project && record.project === project))
+      .filter(([, record]) => permitsRecord?.(record) !== false)
       .map(([id, record]) => ({ id, record, score: recordScore(record, text, now) }))
       .filter(result => result.score >= 0.22)
       .sort((left, right) => right.score - left.score || right.record.updatedAt.localeCompare(left.record.updatedAt))
