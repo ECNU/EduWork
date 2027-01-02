@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { EventEmitter } from 'node:events'
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { lstat, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { stripTypeScriptTypes } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -20,16 +20,19 @@ const inputDirectory = candidateRoot ? candidate040 : pinnedDshDirectory
 const upstreamRoot = candidateRoot || (process.env.EDUWORK_TEST_UPSTREAM ?? 'D:/Workspace/EduWork/upstream/dsh')
 const upstream = file => import(pathToFileURL(join(upstreamRoot, 'apps/desktop/src', file)))
 
-test('an invalid Linux AppImage package also resets to available before quit confirmation so it can be redownloaded', async t => {
-  const resourcesPath = await mkdtemp(join(tmpdir(), 'eduwork-appimage-missing-'))
-  t.after(() => rm(resourcesPath, { recursive: true, force: true }))
-  await writeFile(join(resourcesPath, 'app-update.yml'), 'provider: github\n')
+async function loadCoordinator() {
   const file = 'apps/desktop/src/update-coordinator.ts'
   const source = adaptNativeDesktopSource(file, await readFile(join(upstreamRoot, file), 'utf8'))
+  assert.doesNotMatch(source, /无法读取已下载的安装包/, 'upstream coordinator patch must stay locale-neutral')
+  // Run the locked coordinator outside Electron with the platform and update feed fixed.
+  const discardFile = 'apps/desktop/src/updates/electron-updater/discard.ts'
+  const discard = adaptNativeDesktopSource(discardFile, await readFile(join(upstreamRoot, discardFile), 'utf8'))
+    .replace(/^import .* from '(electron|.*update-cleanup-log.ts)'$/gm, '')
   const js = stripTypeScriptTypes(source.slice(source.indexOf('export class DesktopUpdateCoordinator')), { mode: 'transform' })
   const { DesktopUpdateCoordinator } = await import(`data:text/javascript,${encodeURIComponent(`
     ${source.match(/^import .* from 'node:fs'$/m)[0]}
-    const autoUpdater = null, discardDesktopUpdate = undefined
+    const autoUpdater = null
+    ${stripTypeScriptTypes(discard)}
     const valid = Boolean, gt = (a, b) => a > b
     class DesktopUpdatePreparationError extends Error {
       constructor(kind, message, technicalDetails) { super(message); this.kind = kind; this.technicalDetails = technicalDetails }
@@ -37,24 +40,38 @@ test('an invalid Linux AppImage package also resets to available before quit con
     const downloadFailureDetails = () => ({})
     import { selectUpdateChannel } from '${pathToFileURL(join(upstreamRoot, 'apps/desktop/src/updates/electron-updater/channel.ts'))}'
     ${js}`)}`)
+  return DesktopUpdateCoordinator
+}
+
+test('an invalid Linux AppImage package also resets to available before quit confirmation so it can be redownloaded', async t => {
+  const resourcesPath = await mkdtemp(join(tmpdir(), 'eduwork-appimage-missing-'))
+  t.after(() => rm(resourcesPath, { recursive: true, force: true }))
+  await writeFile(join(resourcesPath, 'app-update.yml'), 'provider: github\n')
+  const DesktopUpdateCoordinator = await loadCoordinator()
   const version = '0.5.2', events = []
-  const downloadedUpdateHelper = { _file: join(resourcesPath, 'missing.AppImage'), _downloadedFileInfo: {} }
+  const downloadedUpdateHelper = { _file: join(resourcesPath, 'missing.AppImage'), _downloadedFileInfo: {}, cacheDirForPendingUpdate: join(resourcesPath, 'pending') }
+  const path = join(resourcesPath, 'EduWork.AppImage')
+  const previous = process.env.APPIMAGE
+  t.after(() => { if (previous === undefined) delete process.env.APPIMAGE; else process.env.APPIMAGE = previous })
+  process.env.APPIMAGE = path
+  await writeFile(path, 'old', { mode: 0o755 })
+  const bytes = '0123456789'
   const appImageUpdater = Object.assign(new EventEmitter(), {
     installerPath: join(resourcesPath, 'missing.AppImage'),
     downloadedUpdateHelper,
     async checkForUpdates() { return { isUpdateAvailable: true, updateInfo: { version } } },
     async downloadUpdate() {
-      this.emit('update-downloaded', { version, downloadedFile: this.installerPath, files: [{ size: 10, sha2: 'a'.repeat(64) }] })
+      this.emit('update-downloaded', { version, downloadedFile: this.installerPath, files: [{ size: 10, sha2: createHash('sha256').update(bytes).digest('hex') }] })
       return [this.installerPath]
     },
     quitAndInstall() { events.push('install') },
   })
   const backend = startInstalledUpdates({
     app: { isPackaged: true }, resourcesPath, version: '0.5.1', policy: 'stable',
-    platform: 'linux', image: { path: join(resourcesPath, 'EduWork.AppImage'), stat: {} },
+    platform: 'linux', image: { path, stat: await lstat(path) },
     updater: appImageUpdater, appImageUpdater, Coordinator: DesktopUpdateCoordinator,
     inspectTasks: async () => { events.push('inspect'); return false },
-    confirmInstall: async () => { events.push('confirm'); return true },
+    confirmInstall: async () => { events.push('confirm'); await rm(appImageUpdater.installerPath); return true },
     stopBeforeInstall: async () => { events.push('stop') },
   })
   t.after(() => backend.close())
@@ -69,31 +86,27 @@ test('an invalid Linux AppImage package also resets to available before quit con
   assert.equal(retry.update.state, 'available')
   assert.match(retry.update.error, /重新下载/)
   assert.equal(downloadedUpdateHelper._file, null)
+  await writeFile(appImageUpdater.installerPath, bytes, { mode: 0o755 })
+  await backend.action('download-update')
+  await new Promise(resolve => setImmediate(resolve))
+  assert.equal((await backend.action('status')).update.state, 'ready')
+  const vanished = await backend.action('install-update')
+  assert.deepEqual(events, ['inspect', 'confirm'])
+  assert.equal(vanished.update.state, 'available')
+  assert.match(vanished.update.error, /重新下载/)
+  assert.equal((await readdir(resourcesPath)).some(name => name.endsWith('.bak')), false)
 })
 
 test('a vanished NSIS installer returns to download before quit confirmation or host shutdown and clears stale updater cache', async t => {
   const resourcesPath = await mkdtemp(join(tmpdir(), 'eduwork-update-missing-'))
   t.after(() => rm(resourcesPath, { recursive: true, force: true }))
   await writeFile(join(resourcesPath, 'app-update.yml'), 'provider: github\n')
-  const file = 'apps/desktop/src/update-coordinator.ts'
-  const source = adaptNativeDesktopSource(file, await readFile(join(upstreamRoot, file), 'utf8'))
-  assert.doesNotMatch(source, /无法读取已下载的安装包/, 'upstream coordinator patch must stay locale-neutral')
-  // Run the locked coordinator outside Electron with the platform and update feed fixed.
-  const js = stripTypeScriptTypes(source.slice(source.indexOf('export class DesktopUpdateCoordinator')), { mode: 'transform' })
-  const { DesktopUpdateCoordinator } = await import(`data:text/javascript,${encodeURIComponent(`
-    ${source.match(/^import .* from 'node:fs'$/m)[0]}
-    const autoUpdater = null, discardDesktopUpdate = undefined
-    const valid = Boolean, gt = (a, b) => a > b
-    class DesktopUpdatePreparationError extends Error {
-      constructor(kind, message, technicalDetails) { super(message); this.kind = kind; this.technicalDetails = technicalDetails }
-    }
-    const downloadFailureDetails = () => ({})
-    import { selectUpdateChannel } from '${pathToFileURL(join(upstreamRoot, 'apps/desktop/src/updates/electron-updater/channel.ts'))}'
-    ${js}`)}`)
+  const DesktopUpdateCoordinator = await loadCoordinator()
   const version = '0.5.2', installerPath = join(resourcesPath, 'installer.exe'), events = []
-  const downloadedUpdateHelper = { _file: installerPath, _packageFile: null, versionInfo: { version }, fileInfo: {}, _downloadedFileInfo: {} }
+  const provider = { version }
+  const downloadedUpdateHelper = { cacheDirForPendingUpdate: join(resourcesPath, 'pending'), _file: installerPath, _packageFile: null, versionInfo: { version }, fileInfo: {}, _downloadedFileInfo: {} }
   const updater = Object.assign(new EventEmitter(), {
-    installerPath,
+    installerPath, updateInfoAndProvider: provider,
     downloadedUpdateHelper,
     async checkForUpdates() { return { isUpdateAvailable: true, updateInfo: { version } } },
     async downloadUpdate() {
@@ -110,7 +123,7 @@ test('a vanished NSIS installer returns to download before quit confirmation or 
     platform: 'win32', updater, Coordinator: DesktopUpdateCoordinator,
     locale: () => ({ id: 'zh-CN' }),
     inspectTasks: async () => { events.push('inspect'); return false },
-    confirmInstall: async () => { events.push('confirm'); return true },
+    confirmInstall: async () => { events.push('confirm'); if (events.length === 2) await rm(installerPath); return true },
     stopBeforeInstall: async active => { events.push(['stop', active]) },
   })
   t.after(() => backend.close())
@@ -132,8 +145,19 @@ test('a vanished NSIS installer returns to download before quit confirmation or 
     await new Promise(resolve => setTimeout(resolve, 10))
   }
   assert.equal((await backend.action('status')).update.state, 'ready')
+  const vanished = await backend.action('install-update')
+  assert.deepEqual(events, ['inspect', 'confirm'])
+  assert.equal(vanished.update.state, 'available')
+  assert.match(vanished.update.error, /重新下载/)
+  assert.equal(updater.updateInfoAndProvider, provider)
+  assert.equal(downloadedUpdateHelper._file, null)
+  await backend.action('download-update')
+  for (let i = 0; i < 20 && (await backend.action('status')).update.state !== 'ready'; i++) {
+    await new Promise(resolve => setTimeout(resolve, 10))
+  }
+  assert.equal((await backend.action('status')).update.state, 'ready')
   await backend.action('install-update')
-  assert.deepEqual(events, ['inspect', 'confirm', ['stop', false], 'install'])
+  assert.deepEqual(events, ['inspect', 'confirm', 'inspect', 'confirm', ['stop', false], 'install'])
 })
 
 test('portable download errors use DSH copy without replacing migration guidance or diagnostics', async () => {

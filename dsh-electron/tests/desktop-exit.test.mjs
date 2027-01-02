@@ -4,6 +4,49 @@ import { readFileSync } from 'node:fs'
 import { DesktopExit } from '../src/desktop-exit.mjs'
 import { updateCoordinator } from '../src/update-coordinator.mjs'
 import { DesktopLifecycle } from '../src/lifecycle.mjs'
+import { DesktopDirectoryPicker } from '../src/directory-picker.mjs'
+import { EventEmitter } from 'node:events'
+
+for (const failure of ['tasks-changed', 'tasks-unavailable', 'redownload']) {
+  test(`rejected install (${failure}) restores IPC and directory selection before retry`, async () => {
+    const source = readFileSync(new URL('../src/product.mjs', import.meta.url), 'utf8')
+    const code = source.slice(source.indexOf('function notifyHostStopping'), source.indexOf('export function hasPendingContentTrial'))
+    const events = [], lifecycle = new DesktopLifecycle(), exit = new DesktopExit({ failed: assert.fail })
+    const window = Object.assign(new EventEmitter(), {
+      isDestroyed: () => false, isMinimized: () => false, show() {}, focus() {},
+      webContents: Object.assign(new EventEmitter(), { send: (channel, value) => {
+        assert.equal(channel, 'eduwork:host-stopping')
+        events.push(value)
+      } }),
+    })
+    const picker = new DesktopDirectoryPicker({ getWindow: () => window,
+      showOpenDialog: async () => ({ canceled: false, filePaths: ['chosen'] }) })
+    const stop = new Function('directoryPicker', 'lifecycle', 'desktopExit', 'mainWindow', 'contentUpdates', 'WORKBENCH_IPC',
+      code.replace('export async', 'async') + ';return stopDesktopForExit')(
+      picker, lifecycle, exit, window, { close: () => events.push('close') }, { hostStopping: 'eduwork:host-stopping' })
+    let retry = false
+    lifecycle.trackHost({
+      async updateTasks(action) {
+        events.push(action)
+        if (action !== 'lock' || retry) return false
+        if (failure === 'tasks-unavailable') throw Error('unavailable')
+        return failure === 'tasks-changed'
+      },
+      stop() { assert.equal(picker.disposed, true); events.push('stop') },
+    })
+    const install = () => exit.prepareInstaller(() => stop({ beforeInstall: true, requireGraceful: true,
+      verifyPackage() { if (!retry && failure === 'redownload') throw Object.assign(Error('gone'), { redownload: true }) },
+    }), assert.fail)
+    await assert.rejects(install(), error => failure === 'redownload' ? error.redownload : error.preparationFailure === failure)
+    assert.equal(await picker.pick(), 'chosen')
+    assert.deepEqual(events, ['install', 'lock', 'unlock', null])
+    assert.equal(exit.installerOwnsQuit, false)
+    retry = true
+    await install()
+    assert.deepEqual(events.slice(4), ['install', 'lock', 'close', 'stop'])
+    assert.equal(exit.installerOwnsQuit, true)
+  })
+}
 
 test('installed update stops the Host before installer handoff without awaiting its own queue', { timeout: 500 }, async () => {
   const events = [], lifecycle = new DesktopLifecycle()

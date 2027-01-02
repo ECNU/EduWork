@@ -33,6 +33,19 @@ test('missing native framework disables updates without aborting the desktop', a
 })
 
 const feeds={stable:'https://updates.example.org/stable.xml',development:'https://updates.example.org/dev.xml'}
+test('Sparkle only marks an install exit after the native handler accepts it', async () => {
+  let ready = false, installs = 0
+  const bridge = startMacSparkleUpdates({ appPath: '/app', version: '0.5.1', platform: 'darwin', enabled: true, feeds,
+    onInstall: () => installs++, loadAddon: () => ({
+      start() {}, check() {}, setFeed() {}, probe() {}, snapshot: () => ({ state: 'ready' }), setAutomaticDownload() {},
+      install() { if (!ready) throw Error('No installation handler') },
+    }) })
+  await assert.rejects(bridge.action('install-update'), /No installation handler/)
+  assert.equal(installs, 0)
+  ready = true
+  await bridge.action('install-update')
+  assert.equal(installs, 1)
+})
 test('a single custom Mac appcast retains the other packaged channel through documentation and native startup', async () => {
   for (const channel of ['stable', 'development']) {
     const other = channel === 'stable' ? 'development' : 'stable'

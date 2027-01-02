@@ -1,17 +1,17 @@
 // Exercise the actual shared update UI without touching a user installation.
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
-import { createRequire } from 'node:module'
+import { createRequire, stripTypeScriptTypes } from 'node:module'
 import { readFile, writeFile, mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-const root=fileURLToPath(new URL('../../..',import.meta.url)),runtime=process.env.EDUWORK_TEST_RUNTIME
+const runtime=process.env.EDUWORK_TEST_RUNTIME
 assert.ok(runtime,'Set EDUWORK_TEST_RUNTIME')
-const req=createRequire(join(runtime,'package.json')),ts=createRequire(join(process.env.EDUWORK_BUILD_TOOLS||join(root,'.cache/client-build-tools'),'package.json'))('typescript')
+const req=createRequire(join(runtime,'package.json'))
 const {chromium}=req('playwright-core')
-const transpile=async file=>ts.transpileModule(await readFile(new URL(`../src/${file}`,import.meta.url),'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ES2022}}).outputText
-const migration=(await transpile('portable-migration-upgrade.ts')).replace(/^import React from ['"]react['"];?\n/m,'')
-const component=(await transpile('updates.ts'))
+const loadSource=async file=>stripTypeScriptTypes(await readFile(new URL(`../src/${file}`,import.meta.url),'utf8')).replaceAll('\r\n','\n')
+const migration=(await loadSource('portable-migration-upgrade.ts')).replace(/^import React from ['"]react['"];?\n/m,'')
+const component=(await loadSource('updates.ts'))
  .replace(/import React, \{ useEffect, useSyncExternalStore \} from ['"]react['"];?/,'const {useEffect,useSyncExternalStore}=React;')
  .replace(/import \{ createPortal \} from ['"]react-dom['"];?/,'const {createPortal}=ReactDOM;')
 assert.doesNotMatch(component,/from ['"]react/)
@@ -63,7 +63,7 @@ try {
  browser=await chromium.launch({channel:'msedge',headless:true})
  const page=await browser.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message))
  const url=`http://127.0.0.1:${server.address().port}`
- const evidence=join(root,'dist/update-layout-20260912');await mkdir(evidence,{recursive:true})
+ const evidence=process.env.EDUWORK_TEST_EVIDENCE||fileURLToPath(new URL('../../../dist/update-layout',import.meta.url));await mkdir(evidence,{recursive:true})
  await page.goto(url);await page.getByText('当前已是最新版本',{exact:true}).waitFor()
  assert.equal(await page.locator('select').count(),0)
  assert.equal(await page.getByText(/下载期间可以继续对话/).count(),0)
