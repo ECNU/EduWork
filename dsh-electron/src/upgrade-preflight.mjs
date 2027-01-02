@@ -29,13 +29,24 @@ function read(path) {
 // rc.2 can open a v3 envelope containing old directory rows. Its registry
 // rewrites them, reconciles pending mutations and drops orphan environments
 // during startup. Do not let that become the first write to an unknown home.
-function currentWorkspaces({ global, tables }) {
-  const ids = global?.workspaceIds
+function currentWorkspaces({ global, tables }, allowRecovery = false) {
+  let ids = global?.workspaceIds
   const { workspaces, environments } = tables
-  if (global?.initialized !== true || Object.hasOwn(global, 'pendingMutation') ||
-    !Array.isArray(ids) || !record(workspaces) || !record(environments) ||
-    new Set(ids).size !== ids.length || Object.keys(workspaces).length !== ids.length ||
-    Object.keys(environments).length !== ids.length) return false
+  if (global?.initialized !== true || !Array.isArray(ids) || !record(workspaces) || !record(environments) ||
+    new Set(ids).size !== ids.length) return false
+  // Both rc.2 operations persist the marker with the affected id OUT of
+  // registry order. A row still on disk must be as sound as a live row.
+  const pending = global.pendingMutation
+  if (Object.hasOwn(global, 'pendingMutation')) {
+    if (!allowRecovery || !record(pending) || !only(pending, 'operation', 'workspaceId') ||
+      !['create', 'delete'].includes(pending.operation) || !nonempty(pending.workspaceId) ||
+      ids.includes(pending.workspaceId)) return false
+    if (Object.hasOwn(workspaces, pending.workspaceId)) {
+      if (pending.operation === 'create' && workspaces[pending.workspaceId]?.sessionIds?.length !== 0) return false
+      ids = [...ids, pending.workspaceId]
+    }
+  }
+  if (Object.keys(workspaces).length !== ids.length) return false
   const { archivedSessionIds = [], pinnedSessionIds = [] } = global
   if (!Array.isArray(archivedSessionIds) || !Array.isArray(pinnedSessionIds) ||
     (Object.hasOwn(global, 'defaultWorkspaceId') && !nonempty(global.defaultWorkspaceId))) return false
@@ -54,22 +65,44 @@ function currentWorkspaces({ global, tables }) {
     const key = row.defaultEnvironmentId
     if (typeof key !== 'string' || !key || owned.has(key) || !Object.hasOwn(environments, key)) return false
     owned.add(key)
-    // Separate environments may legitimately start in the same directory.
-    const env = environments[key]
-    if (![row, env].every(r => record(r) && typeof r.createdAt === 'string' && typeof r.updatedAt === 'string')) return false
-    if (!Array.isArray(env.resources) || !env.resources.length ||
+    if (typeof row.createdAt !== 'string' || typeof row.updatedAt !== 'string') return false
+  }
+  // A crash between the environment and workspace writes can leave just
+  // one valid, unowned environment. DSH removes it during normal startup.
+  let allowUnowned = pending && !Object.hasOwn(workspaces, pending.workspaceId)
+  for (const [key, env] of Object.entries(environments)) {
+    if (!key || !record(env) || typeof env.createdAt !== 'string' || typeof env.updatedAt !== 'string' ||
+      !Array.isArray(env.resources) || !env.resources.length ||
       !env.resources.every(r => r?.kind === 'dir' && directory(r.path))) return false
+    if (!owned.has(key)) {
+      if (!allowUnowned) return false
+      allowUnowned = false
+    }
   }
   return true
 }
 
-function readStorage(folder, name) {
+// The registry rewrites v2 directory rows. With no rows and bootstrap
+// already complete, even a successful mount never writes the v3 header.
+export function upgradedEmptyWorkspace(data) {
+  if (data?.unit?.name !== 'workspace' || data.unit.version !== 2 || !record(data.tables) ||
+    !only(data.tables, 'workspaces') || data.global?.workspaceIds?.length !== 0) return
+  const next = { ...data, unit: { ...data.unit, version: 3 }, tables: { ...data.tables, environments: {} } }
+  if (currentWorkspaces(next)) return next
+}
+
+function readStorage(folder, name, allowRecovery = false) {
   const data = read(join(folder, name + '.json'))
   if (!data) return
   if (data.unit?.name !== name || !Number.isInteger(data.unit.version) || !record(data.tables)
     || Object.values(data.tables).some(table => !record(table))) throw Error('Invalid storage unit')
   if (data.unit.version === 3) {
-    if (name === 'workspace' && !currentWorkspaces(data)) throw Error('Incomplete workspace registry')
+    if (name === 'workspace') {
+      if (!currentWorkspaces(data, allowRecovery)) throw Error('Incomplete workspace registry')
+      // Check task targets against the surviving rows in this in-memory
+      // snapshot. Only the native registry may recover the on-disk state.
+      if (data.global.pendingMutation) delete data.tables.workspaces[data.global.pendingMutation.workspaceId]
+    }
     if (name === 'schedule' && (!record(data.tables.tasks) || Object.values(data.tables.tasks).some(task =>
       !record(task) || !record(task.record) || Object.hasOwn(task, 'sessionId') || Object.hasOwn(task, 'pendingDelivery') ||
       !['session', 'new', 'new_once'].includes(task.target?.kind)))) throw Error('Unverified schedule task')
@@ -219,7 +252,7 @@ function inspectProfile({ paths, distribution, argv, testRoot, migrationPending,
     if (owner && (owner.schemaVersion !== 1 || owner.shell !== 'electron' || owner.distribution !== distribution)) return unknown
     const storage = join(home, 'storages')
     entry(storage)
-    const workspace = readStorage(storage, 'workspace')
+    const workspace = readStorage(storage, 'workspace', !acknowledging && dshVersion === '0.4.0-rc.2')
     const schedule = readStorage(storage, 'schedule')
     const version = schedule?.unit.version
     if (workspace?.unit.version === 2 || version === 1 || /^0\.[123]\./u.test(previous?.dshVersion)) return legacy

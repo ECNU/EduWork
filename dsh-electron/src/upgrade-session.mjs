@@ -46,7 +46,7 @@ export function desktopUpgradeSession({ recovery, paths, distribution, isOffline
     // and relaunch, but cannot transfer this acknowledgement across a restart.
     async begin() {
       await check('protected')
-      const acknowledge = await recovery.beginUpgrade(options)
+      const acknowledge = await recovery.beginUpgrade({ ...options, dshVersion })
       await check('started')
       if (typeof acknowledge !== 'function') throw Error('无法确认升级状态。')
       let settled = false
